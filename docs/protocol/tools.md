@@ -205,6 +205,9 @@ the embedded source catalog with license/attribution. No resource dumps the
 full dataset by default.
 
 `strudel_find_examples` and `strudel_api_metadata` remain deferred; the
-resource surface does not replace those tools. Prompts
-(`explain_strudel_code`, `debug_strudel_pattern`, etc.) are Phase 5 and must
-instruct agents to call these tools rather than rely on pretrained knowledge.
+resource surface does not replace those tools. Phase 5 prompts
+(`explain_strudel_code`, `debug_strudel_pattern`, `create_strudel_pattern`,
+`optimize_strudel_expression`, `translate_musical_idea`,
+`explore_mini_notation`) are documented in [`prompts.md`](prompts.md) and
+always instruct agents to call these tools and resources rather than rely on
+pretrained knowledge.

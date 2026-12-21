@@ -233,6 +233,52 @@ async fn stdio_server_discovers_and_calls_tools() {
     assert!(text.contains("dataset_version"));
     assert!(text.contains("Strudel contributors"));
 
+    send(
+        &mut stdin,
+        json!({"jsonrpc": "2.0", "id": 10, "method": "prompts/list", "params": {}}),
+    )
+    .await;
+    let prompted = read_response(&mut stdout).await;
+    let prompt_names: Vec<&str> = prompted["result"]["prompts"]
+        .as_array()
+        .expect("prompt array")
+        .iter()
+        .map(|item| item["name"].as_str().expect("prompt name"))
+        .collect();
+    for expected in [
+        "explain_strudel_code",
+        "debug_strudel_pattern",
+        "create_strudel_pattern",
+        "optimize_strudel_expression",
+        "translate_musical_idea",
+        "explore_mini_notation",
+    ] {
+        assert!(
+            prompt_names.contains(&expected),
+            "missing prompt {expected}"
+        );
+    }
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "prompts/get",
+            "params": {
+                "name": "explore_mini_notation",
+                "arguments": {"notation": "bd sd"}
+            }
+        }),
+    )
+    .await;
+    let prompt = read_response(&mut stdout).await;
+    let prompt_text = prompt["result"]["messages"][0]["content"]["text"]
+        .as_str()
+        .expect("prompt text");
+    assert!(prompt_text.contains("strudel_inspect"));
+    assert!(prompt_text.contains("strudel://atlas/mini-notation"));
+
     drop(stdin);
     let _ = child.kill().await;
 }

@@ -35,3 +35,6 @@ Keep a Changelog; the project is licensed AGPL-3.0-only.
 - Phase 4 Atlas resources: bounded domain collections, an entity URI template,
   and an overview exposing dataset version and source attribution. Resources
   are verified over stdio JSON-RPC.
+- Phase 5 AI workflows: six deterministic prompts that route through the
+  server's tools and resources, with typed arguments and a pure prompt-text
+  module. Prompt discovery and retrieval are verified over stdio JSON-RPC.

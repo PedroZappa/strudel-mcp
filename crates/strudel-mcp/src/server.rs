@@ -7,10 +7,11 @@ use rmcp::{
     handler::server::wrapper::Parameters,
     model::{
         CallToolResult, ContentBlock, Implementation, ListResourceTemplatesResult,
-        ListResourcesResult, PaginatedRequestParams, ReadResourceRequestParams,
+        ListResourcesResult, PaginatedRequestParams, PromptMessage, ReadResourceRequestParams,
         ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, ResourceTemplate,
-        ServerCapabilities, ServerConfig,
+        Role, ServerCapabilities, ServerConfig,
     },
+    prompt, prompt_handler, prompt_router,
     service::RequestContext,
     tool, tool_handler, tool_router,
 };
@@ -20,6 +21,8 @@ use strudel_core::{
     LanguageAnalyzer, ParseRequest, ResourceProvider, SyntaxParser,
 };
 use strudel_integrations::Limits;
+
+use crate::prompts::{CodeArgs, IdeaArgs, NotationArgs};
 
 #[derive(Clone)]
 pub struct StrudelServer {
@@ -31,6 +34,25 @@ pub struct StrudelServer {
     limits: Limits,
 }
 
+impl StrudelServer {
+    fn check_query(&self, query: &DocQuery) -> Result<(), McpError> {
+        query
+            .validate(self.limits.max_search_limit)
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))
+    }
+
+    fn check_source(&self, source: &str) -> Result<(), McpError> {
+        if source.is_empty() || source.len() > self.limits.max_source_bytes {
+            return Err(McpError::invalid_params(
+                format!("source must be 1..={} bytes", self.limits.max_source_bytes),
+                None,
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[prompt_router]
 impl StrudelServer {
     pub fn new(
         docs: Arc<dyn DocumentationSource>,
@@ -50,20 +72,88 @@ impl StrudelServer {
         }
     }
 
-    fn check_query(&self, query: &DocQuery) -> Result<(), McpError> {
-        query
-            .validate(self.limits.max_search_limit)
-            .map_err(|error| McpError::invalid_params(error.to_string(), None))
+    #[prompt(
+        name = "explain_strudel_code",
+        description = "Explain Strudel source using inspection and Atlas lookup"
+    )]
+    async fn explain_strudel_code(
+        &self,
+        Parameters(args): Parameters<CodeArgs>,
+    ) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            crate::prompts::explain_code(&args),
+        )]
     }
 
-    fn check_source(&self, source: &str) -> Result<(), McpError> {
-        if source.is_empty() || source.len() > self.limits.max_source_bytes {
-            return Err(McpError::invalid_params(
-                format!("source must be 1..={} bytes", self.limits.max_source_bytes),
-                None,
-            ));
-        }
-        Ok(())
+    #[prompt(
+        name = "debug_strudel_pattern",
+        description = "Debug a pattern from structured diagnostics"
+    )]
+    async fn debug_strudel_pattern(
+        &self,
+        Parameters(args): Parameters<CodeArgs>,
+    ) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            crate::prompts::debug_pattern(&args),
+        )]
+    }
+
+    #[prompt(
+        name = "create_strudel_pattern",
+        description = "Create a pattern grounded in Atlas documentation"
+    )]
+    async fn create_strudel_pattern(
+        &self,
+        Parameters(args): Parameters<IdeaArgs>,
+    ) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            crate::prompts::create_pattern(&args),
+        )]
+    }
+
+    #[prompt(
+        name = "optimize_strudel_expression",
+        description = "Refine an expression without executing it"
+    )]
+    async fn optimize_strudel_expression(
+        &self,
+        Parameters(args): Parameters<CodeArgs>,
+    ) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            crate::prompts::optimize_expression(&args),
+        )]
+    }
+
+    #[prompt(
+        name = "translate_musical_idea",
+        description = "Translate a musical idea into validated Strudel"
+    )]
+    async fn translate_musical_idea(
+        &self,
+        Parameters(args): Parameters<IdeaArgs>,
+    ) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            crate::prompts::translate_idea(&args),
+        )]
+    }
+
+    #[prompt(
+        name = "explore_mini_notation",
+        description = "Explore mini-notation structure and operator meanings"
+    )]
+    async fn explore_mini_notation(
+        &self,
+        Parameters(args): Parameters<NotationArgs>,
+    ) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            crate::prompts::explore_mini_notation(&args),
+        )]
     }
 }
 
@@ -177,12 +267,14 @@ impl StrudelServer {
 }
 
 #[tool_handler]
+#[prompt_handler]
 impl ServerHandler for StrudelServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(
             ServerCapabilities::builder()
                 .enable_tools()
                 .enable_resources()
+                .enable_prompts()
                 .build(),
         )
         .with_server_info(Implementation::new("strudel", "0.1.0"))
