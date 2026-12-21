@@ -103,7 +103,7 @@ a CST reached through the `pattern` field; no evaluation is performed.
     "source": { "type": "string", "minLength": 1, "maxLength": 65536 },
     "include_text": { "type": "boolean", "default": true,
                       "description": "Include source text for each node" },
-    "max_nodes": { "type": "integer", "minimum": 1, "maximum": 20000, "default": 5000 }
+    "max_nodes": { "type": "integer", "minimum": 1, "maximum": 20000, "default": 1000 }
   },
   "required": ["source"],
   "additionalProperties": false
@@ -142,7 +142,9 @@ a CST reached through the `pattern` field; no evaluation is performed.
 
 A `StructuredNode` has: `kind` (string), `named` (boolean), `span`
 (byte offsets and byte points), `text` (optional string), `fields`
-(map of string to arrays of nodes), and `children` (array of nodes).
+(map of field name to indices into `children`), and `children` (array of nodes).
+Each child appears exactly once in `children`; indices prevent exponential
+duplication of nested subtrees.
 
 **Behavior and errors**
 
@@ -157,14 +159,19 @@ A `StructuredNode` has: `kind` (string), `named` (boolean), `span`
   described as "invalid Strudel" without that context.
 - No node is evaluated; no Strudel code is executed.
 
+## Implemented in Phase 3
+
+| Tool | Backend | Notes |
+|---|---|---|
+| `strudel_validate` | `LanguageAnalyzer` (LSP) | Returns `valid` plus structured diagnostics |
+| `strudel_diagnostics` | `LanguageAnalyzer` (LSP) | Pull diagnostics when advertised, otherwise `publishDiagnostics` |
+| `strudel_explain` | `LanguageAnalyzer` (LSP) | Hover and signature help at an optional UTF-16 position |
+| `strudel_format` | `Formatter` (Node bridge) | Full-document formatting only |
+
 ## Deferred tools
 
 | Tool | Phase | Backend | Status / constraint |
 |---|---|---|---|
-| `strudel_validate` | 3 | `SyntaxParser`, later `LanguageAnalyzer` | Syntax-only initially; semantic diagnostics need LSP |
-| `strudel_diagnostics` | 3 | `LanguageAnalyzer` | stdio LSP subprocess, pull diagnostics |
-| `strudel_explain` | 3 | `LanguageAnalyzer` + `DocumentationSource` | Hover/signature help plus Atlas IDs |
-| `strudel_format` | 3 | `Formatter` | Needs Node adapter; full-document only at first |
 | `strudel_find_examples` | 4 | `DocumentationSource` | Atlas example entities |
 | `strudel_api_metadata` | 4 | `DocumentationSource` | Atlas records; surface provenance |
 | `strudel_pattern_structure` | 7 | future `MiniNotationParser` | Blocked: no upstream headless mini AST |

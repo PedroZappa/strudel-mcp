@@ -1,0 +1,16 @@
+[package]
+name = "strudel-integrations"
+description = "Backend configuration and adapters for Strudel tooling"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+strudel-atlas = { path = "../../../strudel-atlas" }
+strudel-core = { path = "../strudel-core" }
+tokio = { version = "1", features = ["process", "io-util", "sync", "macros", "rt", "time"] }
+tree-sitter = "=0.25.10"
+tree-sitter-strudel = "=2.1.1"

@@ -1,0 +1,322 @@
+//! MCP tool handlers for the reachable tool surface.
+
+use std::sync::Arc;
+
+use rmcp::{
+    ErrorData as McpError, ServerHandler,
+    handler::server::wrapper::Parameters,
+    model::{CallToolResult, ContentBlock},
+    tool, tool_handler, tool_router,
+};
+use serde_json::{Value, json};
+use strudel_core::{
+    AnalysisRequest, DocQuery, DocumentationSource, FormatRequest, Formatter, IntegrationError,
+    LanguageAnalyzer, ParseRequest, SyntaxParser,
+};
+use strudel_integrations::Limits;
+
+#[derive(Clone)]
+pub struct StrudelServer {
+    docs: Arc<dyn DocumentationSource>,
+    syntax: Arc<dyn SyntaxParser>,
+    analyzer: Arc<dyn LanguageAnalyzer>,
+    formatter: Arc<dyn Formatter>,
+    limits: Limits,
+}
+
+impl StrudelServer {
+    pub fn new(
+        docs: Arc<dyn DocumentationSource>,
+        syntax: Arc<dyn SyntaxParser>,
+        analyzer: Arc<dyn LanguageAnalyzer>,
+        formatter: Arc<dyn Formatter>,
+        limits: Limits,
+    ) -> Self {
+        Self {
+            docs,
+            syntax,
+            analyzer,
+            formatter,
+            limits,
+        }
+    }
+
+    fn check_query(&self, query: &DocQuery) -> Result<(), McpError> {
+        query
+            .validate(self.limits.max_search_limit)
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))
+    }
+
+    fn check_source(&self, source: &str) -> Result<(), McpError> {
+        if source.is_empty() || source.len() > self.limits.max_source_bytes {
+            return Err(McpError::invalid_params(
+                format!("source must be 1..={} bytes", self.limits.max_source_bytes),
+                None,
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[tool_router]
+impl StrudelServer {
+    #[tool(description = "Search authoritative Strudel documentation and API references")]
+    async fn strudel_lookup(
+        &self,
+        Parameters(query): Parameters<DocQuery>,
+    ) -> Result<CallToolResult, McpError> {
+        self.check_query(&query)?;
+        match self.docs.search(&query).await {
+            Ok(hits) => {
+                let returned = hits.len();
+                let response = json!({
+                    "query": query.query,
+                    "results": hits,
+                    "returned": returned,
+                    "source": "strudel-atlas",
+                    "dataset_version": "0.1.0",
+                });
+                Ok(CallToolResult::structured(response))
+            }
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(description = "Parse Strudel source into a structured syntax tree with diagnostics")]
+    async fn strudel_inspect(
+        &self,
+        Parameters(request): Parameters<ParseRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        request
+            .validate(self.limits.max_source_bytes, self.limits.max_nodes)
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
+        match self.syntax.parse(&request).await {
+            Ok(outcome) => {
+                let value = serde_json::to_value(outcome)
+                    .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+                Ok(CallToolResult::structured(value))
+            }
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(description = "Validate Strudel source and return structured diagnostics")]
+    async fn strudel_validate(
+        &self,
+        Parameters(request): Parameters<AnalysisRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        self.check_source(&request.source)?;
+        match self.analyzer.diagnostics(&request).await {
+            Ok(diagnostics) => {
+                let valid = diagnostics
+                    .iter()
+                    .all(|item| item.severity != strudel_core::Severity::Error);
+                Ok(CallToolResult::structured(json!({
+                    "valid": valid,
+                    "diagnostics": diagnostics,
+                })))
+            }
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(description = "Return diagnostics for Strudel source without a pass/fail verdict")]
+    async fn strudel_diagnostics(
+        &self,
+        Parameters(request): Parameters<AnalysisRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        self.check_source(&request.source)?;
+        match self.analyzer.diagnostics(&request).await {
+            Ok(diagnostics) => Ok(CallToolResult::structured(
+                json!({"diagnostics": diagnostics}),
+            )),
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(
+        description = "Explain a Strudel expression at a UTF-16 position using the language server"
+    )]
+    async fn strudel_explain(
+        &self,
+        Parameters(request): Parameters<AnalysisRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        self.check_source(&request.source)?;
+        match self.analyzer.explain(&request).await {
+            Ok(explanations) => Ok(CallToolResult::structured(
+                json!({"explanations": explanations}),
+            )),
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(description = "Format Strudel source with strudel-formatter")]
+    async fn strudel_format(
+        &self,
+        Parameters(request): Parameters<FormatRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        self.check_source(&request.source)?;
+        match self.formatter.format(&request).await {
+            Ok(outcome) => {
+                let value = serde_json::to_value(outcome)
+                    .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+                Ok(CallToolResult::structured(value))
+            }
+            Err(error) => map_error(error),
+        }
+    }
+}
+
+#[tool_handler(
+    name = "strudel",
+    version = "0.1.0",
+    instructions = "Use strudel_lookup for reference data, strudel_inspect for structural source analysis, and the validate/diagnostics/explain/format tools for language work."
+)]
+impl ServerHandler for StrudelServer {}
+
+fn map_error(error: IntegrationError) -> Result<CallToolResult, McpError> {
+    match error {
+        IntegrationError::InvalidInput(message) => Err(McpError::invalid_params(message, None)),
+        other => {
+            let value = error_value(&other);
+            let text = serde_json::to_string(&value)
+                .unwrap_or_else(|_| format!("{{\"message\":\"{other}\"}}"));
+            let mut result = CallToolResult::error(vec![ContentBlock::text(text)]);
+            result.structured_content = Some(value);
+            Ok(result)
+        }
+    }
+}
+
+fn error_value(error: &IntegrationError) -> Value {
+    match error {
+        IntegrationError::InvalidInput(message) => {
+            json!({"code": "invalid_input", "message": message})
+        }
+        IntegrationError::InvalidSyntax(diagnostics) => {
+            json!({"code": "invalid_syntax", "diagnostics": diagnostics})
+        }
+        IntegrationError::Unsupported { capability, reason } => {
+            json!({"code": "unsupported", "capability": capability, "reason": reason})
+        }
+        IntegrationError::BackendUnavailable { backend, reason } => {
+            json!({"code": "backend_unavailable", "backend": backend, "reason": reason})
+        }
+        IntegrationError::BackendFailed { backend, reason } => {
+            json!({"code": "backend_failed", "backend": backend, "reason": reason})
+        }
+        IntegrationError::Internal(message) => {
+            json!({"code": "internal_error", "message": message})
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use rmcp::handler::server::wrapper::Parameters;
+    use serde_json::json;
+    use strudel_core::{AnalysisRequest, DocQuery, FormatRequest, ParseRequest};
+    use strudel_integrations::{
+        AtlasAdapter, Limits, TreeSitterParser, UnavailableFormatter, UnavailableLanguageAnalyzer,
+    };
+
+    use super::StrudelServer;
+
+    fn server() -> StrudelServer {
+        let limits = Limits::default();
+        StrudelServer::new(
+            Arc::new(AtlasAdapter::new(limits.clone()).expect("load atlas")),
+            Arc::new(TreeSitterParser::new(limits.clone())),
+            Arc::new(UnavailableLanguageAnalyzer::new("test stub")),
+            Arc::new(UnavailableFormatter::new("test stub")),
+            limits,
+        )
+    }
+
+    #[tokio::test]
+    async fn lookup_returns_structured_results() {
+        let result = server()
+            .strudel_lookup(Parameters(DocQuery {
+                query: "jux".to_owned(),
+                limit: 10,
+                entity_type: None,
+                category: None,
+                package: None,
+                tag: None,
+            }))
+            .await
+            .expect("lookup succeeds");
+        assert_eq!(result.is_error, Some(false));
+        let value = result.structured_content.expect("structured content");
+        assert_eq!(value["source"], "strudel-atlas");
+        assert!(!value["results"].as_array().expect("array").is_empty());
+    }
+
+    #[tokio::test]
+    async fn lookup_rejects_empty_query_as_protocol_error() {
+        let error = server()
+            .strudel_lookup(Parameters(DocQuery {
+                query: String::new(),
+                limit: 10,
+                entity_type: None,
+                category: None,
+                package: None,
+                tag: None,
+            }))
+            .await
+            .expect_err("empty query is invalid");
+        assert_eq!(error.code, rmcp::model::ErrorCode::INVALID_PARAMS);
+    }
+
+    #[tokio::test]
+    async fn inspect_returns_structured_tree() {
+        let result = server()
+            .strudel_inspect(Parameters(ParseRequest {
+                source: "s(\"bd sd\")".to_owned(),
+                include_text: true,
+                max_nodes: 1000,
+            }))
+            .await
+            .expect("inspect succeeds");
+        let value = result.structured_content.expect("structured content");
+        assert_eq!(value["root"]["kind"], "source_file");
+        assert!(!value["mini_notation"].as_array().expect("array").is_empty());
+    }
+
+    #[tokio::test]
+    async fn missing_backends_are_tool_level_errors() {
+        let request = AnalysisRequest {
+            uri: "file:///test.strdl".to_owned(),
+            source: "note(\"c3\")".to_owned(),
+            version: 1,
+            position: None,
+        };
+        let result = server()
+            .strudel_validate(Parameters(request))
+            .await
+            .expect("tool-level error");
+        assert_eq!(result.is_error, Some(true));
+        assert_eq!(
+            result.structured_content.expect("structured")["code"],
+            "backend_unavailable"
+        );
+    }
+
+    #[tokio::test]
+    async fn format_reports_missing_backend() {
+        let result = server()
+            .strudel_format(Parameters(FormatRequest {
+                source: "note(\"c3\")".to_owned(),
+                options: json!({}),
+            }))
+            .await
+            .expect("tool-level error");
+        assert_eq!(result.is_error, Some(true));
+        assert_eq!(
+            result.structured_content.expect("structured")["backend"],
+            "formatter"
+        );
+    }
+}

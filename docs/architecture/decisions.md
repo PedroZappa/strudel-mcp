@@ -34,10 +34,11 @@ attribution.
 
 ## D-02 — Atlas dataset access mode
 
-**Context.** `Atlas::open(root)` needs `data/` and `sources/` at runtime; there
-is no embedded dataset API. Committed `generated/dataset.json` is standalone
-but loses `upstream_version` on 18 package records and cannot use `Atlas`'s
-convenience methods.
+**Context.** `Atlas::open(root)` needs `data/` and `sources/` at runtime.
+Committed `generated/dataset.json` is standalone but loses `upstream_version`
+on 18 package records. Upstream later added `Atlas::from_json`/
+`Atlas::from_entities`, which remove the need for our own ID/alias index; the
+Phase 2 adapter was updated to use them.
 
 **Options.**
 1. Embed generated JSON, deserialize to `Vec<Entity>`, use
@@ -129,11 +130,13 @@ Neither is needed for milestone 1's tree-sitter-only tool.
 1. Rust-only milestone 1; introduce Node only with LSP/formatter tools.
 2. Require Node from the start and implement all tools early.
 
-**Working assumption (not explicitly confirmed).** Option 1. Each Node-backed
-tool must return a clear `BackendUnavailable` error when Node is absent.
+**Working assumption (not explicitly confirmed).** Option 1 was followed. In
+Phase 3 the operator approved npm installation, Node backends were installed,
+and `UnavailableLanguageAnalyzer`/`UnavailableFormatter` preserve graceful
+degradation when they are missing.
 
-**Consequences.** `strudel_validate` is syntax-only until Phase 3;
-`strudel_format` is unavailable until the bridge exists.
+**Consequences.** Phase 2 remained Rust-only. Phase 3 added the Node-backed
+tools with real integration tests.
 
 ## D-07 — License of strudel-mcp itself
 
@@ -183,6 +186,6 @@ current entities) so agents do not over-trust the content.
 | D-03 | 1, 6 | Decided: path dependency for development; publish/vendor before release |
 | D-04 | 2, 3, 6 | Decided: link parser + subprocesses; legal review before release |
 | D-05 | 1 | Working assumption; object if disputed |
-| D-06 | 2, 3 | Working assumption; object if disputed |
+| D-06 | 2, 3 | Implemented: npm install approved; graceful fallback when missing |
 | D-07 | 6 | Decided: strudel-mcp is AGPL-3.0-only |
 | D-08 | 6 | Resolved upstream: 14 sources with AGPL-3.0-or-later and attribution |

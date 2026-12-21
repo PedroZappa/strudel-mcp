@@ -29,13 +29,14 @@ pub struct Diagnostic {
     pub range: Option<SourceRange>,
 }
 
-/// MCP-independent structured syntax tree. Fields may repeat, hence Vec.
+/// MCP-independent structured syntax tree.
+/// Each child appears once in `children`; `fields` holds indices into it.
 pub struct StructuredNode {
     pub kind: String,
     pub named: bool,
     pub span: Option<ByteSpan>,
     pub text: Option<String>,
-    pub fields: BTreeMap<String, Vec<StructuredNode>>,
+    pub fields: BTreeMap<String, Vec<usize>>,
     pub children: Vec<StructuredNode>,
 }
 
@@ -141,42 +142,53 @@ error. A failed lookup is never returned as a successful empty result.
 
 ## Integration traits
 
-Traits use native `async fn` in traits, so `strudel-core` needs no async runtime.
-Implementations must be `Send + Sync + 'static`.
+Traits use a `BoxFuture<'a, T>` alias rather than native `async fn` in traits.
+Native RPITIT is not object-safe, so the alias keeps `Arc<dyn Trait>` injection
+possible without an extra proc-macro dependency. Implementations must be
+`Send + Sync + 'static`.
 
 ```rust
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
 pub trait DocumentationSource: Send + Sync {
-    async fn search(&self, query: &DocQuery) -> Result<Vec<DocHit>, IntegrationError>;
-    async fn get(&self, id: &str) -> Result<Option<DocEntry>, IntegrationError>;
-    async fn find_examples(&self, query: &DocQuery) -> Result<Vec<ExampleRef>, IntegrationError>;
+    fn search<'a>(&'a self, query: &'a DocQuery)
+        -> BoxFuture<'a, Result<Vec<DocHit>, IntegrationError>>;
+    fn get<'a>(&'a self, id: &'a str)
+        -> BoxFuture<'a, Result<Option<DocEntry>, IntegrationError>>;
+    fn find_examples<'a>(&'a self, query: &'a DocQuery)
+        -> BoxFuture<'a, Result<Vec<ExampleRef>, IntegrationError>>;
 }
 
 pub trait SyntaxParser: Send + Sync {
-    async fn parse(&self, request: &ParseRequest) -> Result<ParseOutcome, IntegrationError>;
+    fn parse<'a>(&'a self, request: &'a ParseRequest)
+        -> BoxFuture<'a, Result<ParseOutcome, IntegrationError>>;
 }
 
 pub trait LanguageAnalyzer: Send + Sync {
-    async fn diagnostics(&self, request: &AnalysisRequest)
-        -> Result<Vec<Diagnostic>, IntegrationError>;
-    async fn explain(&self, request: &AnalysisRequest)
-        -> Result<Vec<Explanation>, IntegrationError>;
+    fn diagnostics<'a>(&'a self, request: &'a AnalysisRequest)
+        -> BoxFuture<'a, Result<Vec<Diagnostic>, IntegrationError>>;
+    fn explain<'a>(&'a self, request: &'a AnalysisRequest)
+        -> BoxFuture<'a, Result<Vec<Explanation>, IntegrationError>>;
 }
 
 pub trait Formatter: Send + Sync {
-    async fn format(&self, request: &FormatRequest) -> Result<FormatOutcome, IntegrationError>;
-    async fn check(&self, request: &FormatRequest) -> Result<FormatCheck, IntegrationError>;
+    fn format<'a>(&'a self, request: &'a FormatRequest)
+        -> BoxFuture<'a, Result<FormatOutcome, IntegrationError>>;
+    fn check<'a>(&'a self, request: &'a FormatRequest)
+        -> BoxFuture<'a, Result<FormatCheck, IntegrationError>>;
 }
 
 pub trait ResourceProvider: Send + Sync {
-    async fn list(&self) -> Vec<ResourceDescriptor>;
-    async fn read(&self, uri: &str) -> Result<Option<ResourceBody>, IntegrationError>;
+    fn list(&self) -> BoxFuture<'_, Vec<ResourceDescriptor>>;
+    fn read<'a>(&'a self, uri: &'a str)
+        -> BoxFuture<'a, Result<Option<ResourceBody>, IntegrationError>>;
 }
 
-/// Reserved contract. No implementation in milestone 1: upstream has no
+/// Reserved contract. No implementation in milestone 2: upstream has no
 /// headless mini-notation AST command, and a competing parser is forbidden.
 pub trait MiniNotationParser: Send + Sync {
-    async fn analyze(&self, request: &MiniAnalysisRequest)
-        -> Result<MiniAnalysis, IntegrationError>;
+    fn analyze<'a>(&'a self, request: &'a MiniAnalysisRequest)
+        -> BoxFuture<'a, Result<MiniAnalysis, IntegrationError>>;
 }
 ```
 
@@ -185,7 +197,7 @@ Supporting request/response types:
 ```rust
 pub struct ParseRequest {
     pub source: String,
-    pub max_nodes: usize,       // resource limit
+    pub max_nodes: u32,         // resource limit
     pub include_text: bool,
 }
 pub struct ParseOutcome {

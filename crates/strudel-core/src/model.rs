@@ -1,0 +1,417 @@
+use std::collections::BTreeMap;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use crate::error::IntegrationError;
+
+const fn default_limit() -> u32 {
+    10
+}
+
+const fn default_max_nodes() -> u32 {
+    1000
+}
+
+/// UTF-16 line/column location, matching LSP and formatter conventions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SourceLocation {
+    pub line: u32,
+    pub utf16_column: u32,
+}
+
+/// A UTF-16 based range. Never mix this with [`ByteSpan`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SourceRange {
+    pub start: SourceLocation,
+    pub end: SourceLocation,
+}
+
+/// Byte-based point reported by tree-sitter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct BytePoint {
+    pub row: u32,
+    pub byte_column: u32,
+}
+
+/// Byte-based span reported by tree-sitter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ByteSpan {
+    pub start_byte: usize,
+    pub end_byte: usize,
+    pub start_point: BytePoint,
+    pub end_point: BytePoint,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Severity {
+    Error,
+    Warning,
+    Information,
+    Hint,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DiagnosticSource {
+    Syntax,
+    Strudel,
+    StrudelMini,
+    Formatter,
+    Backend,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Diagnostic {
+    pub severity: Severity,
+    pub code: String,
+    pub message: String,
+    pub source: DiagnosticSource,
+    pub range: Option<SourceRange>,
+}
+
+/// MCP-independent structured syntax tree.
+///
+/// Each child node is stored exactly once in `children`. `fields` maps a field
+/// name to indices into that vector; duplicating subtrees here grows output
+/// exponentially with nesting depth.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct StructuredNode {
+    pub kind: String,
+    pub named: bool,
+    pub span: Option<ByteSpan>,
+    pub text: Option<String>,
+    pub fields: BTreeMap<String, Vec<usize>>,
+    pub children: Vec<StructuredNode>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CoverageInfo {
+    pub grammar: String,
+    pub grammar_version: String,
+    pub parser_version: String,
+    pub has_errors: bool,
+    pub unsupported_constructs: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum EntityKind {
+    Function,
+    Method,
+    MiniNotationOperator,
+    MiniNotationConstruct,
+    Package,
+    Audio,
+    MusicTheory,
+    Concept,
+    Example,
+    Other,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Verification {
+    Verified,
+    SourceVerified,
+    DocumentationDerived,
+    PartiallyVerified,
+    Unverified,
+    Deprecated,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum MatchKind {
+    ExactId,
+    ExactName,
+    ExactAlias,
+    Symbol,
+    Prefix,
+    Fuzzy,
+    Category,
+    Package,
+    Description,
+    Example,
+    Other,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct DocQuery {
+    /// Name, alias, symbol, or keyword to find.
+    #[schemars(length(min = 1, max = 200))]
+    pub query: String,
+    /// Maximum number of results to return.
+    #[serde(default = "default_limit")]
+    #[schemars(range(min = 1, max = 50))]
+    pub limit: u32,
+    pub entity_type: Option<EntityKind>,
+    pub category: Option<String>,
+    pub package: Option<String>,
+    pub tag: Option<String>,
+}
+
+impl DocQuery {
+    /// Check the query against domain and configured limits.
+    pub fn validate(&self, max_limit: u32) -> Result<(), IntegrationError> {
+        if self.query.is_empty() {
+            return Err(IntegrationError::invalid_input("query must not be empty"));
+        }
+        if self.query.len() > 200 {
+            return Err(IntegrationError::invalid_input(
+                "query must be at most 200 bytes",
+            ));
+        }
+        if !(1..=max_limit).contains(&self.limit) {
+            return Err(IntegrationError::invalid_input(format!(
+                "limit must be between 1 and {max_limit}"
+            )));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct DocHit {
+    pub id: String,
+    pub name: String,
+    pub entity_type: EntityKind,
+    pub summary: Option<String>,
+    pub score: i32,
+    pub match_kind: MatchKind,
+    pub package: Option<String>,
+    pub verification: Verification,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct DocEntry {
+    pub id: String,
+    pub name: String,
+    pub entity_type: EntityKind,
+    pub description: Option<String>,
+    pub aliases: Vec<String>,
+    pub categories: Vec<String>,
+    pub tags: Vec<String>,
+    pub package: Option<String>,
+    pub verification: Verification,
+    pub version: Option<String>,
+    pub sources: Vec<String>,
+    pub relationships: Vec<String>,
+    /// Domain-specific fields stay as JSON at the boundary.
+    pub details: serde_json::Value,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ExampleRef {
+    pub id: String,
+    pub name: Option<String>,
+    pub code: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct ParseRequest {
+    /// Strudel source text to inspect.
+    #[schemars(length(min = 1, max = 65536))]
+    pub source: String,
+    #[serde(default = "default_include_text")]
+    pub include_text: bool,
+    #[serde(default = "default_max_nodes")]
+    #[schemars(range(min = 1, max = 20000))]
+    pub max_nodes: u32,
+}
+
+const fn default_include_text() -> bool {
+    true
+}
+
+impl ParseRequest {
+    /// Check the source against configured size and node limits.
+    pub fn validate(&self, max_bytes: usize, max_nodes: u32) -> Result<(), IntegrationError> {
+        if self.source.is_empty() {
+            return Err(IntegrationError::invalid_input("source must not be empty"));
+        }
+        if self.source.len() > max_bytes {
+            return Err(IntegrationError::invalid_input(format!(
+                "source must be at most {max_bytes} bytes"
+            )));
+        }
+        if !(1..=max_nodes).contains(&self.max_nodes) {
+            return Err(IntegrationError::invalid_input(format!(
+                "max_nodes must be between 1 and {max_nodes}"
+            )));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct ParseOutcome {
+    pub root: StructuredNode,
+    pub diagnostics: Vec<Diagnostic>,
+    /// Structural CST views of recognized mini-notation patterns.
+    pub mini_notation: Vec<StructuredNode>,
+    pub coverage: CoverageInfo,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct AnalysisRequest {
+    pub uri: String,
+    pub source: String,
+    pub version: i64,
+    /// UTF-16 position for hover/signature requests; defaults to 0:0.
+    #[serde(default)]
+    pub position: Option<SourceLocation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Explanation {
+    pub title: String,
+    pub detail: String,
+    pub range: Option<SourceRange>,
+    pub doc_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct FormatRequest {
+    pub source: String,
+    /// Formatter options, passed through without reinterpretation.
+    pub options: serde_json::Value,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct FormatOutcome {
+    pub formatted: String,
+    pub changed: bool,
+    pub diagnostics: Vec<Diagnostic>,
+    pub partial: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct FormatCheck {
+    pub changed: bool,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ResourceDescriptor {
+    pub uri: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub mime_type: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ResourceBody {
+    pub uri: String,
+    pub mime_type: Option<String>,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct MiniAnalysisRequest {
+    pub source: String,
+    pub owner: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct MiniAnalysis {
+    pub nodes: Vec<StructuredNode>,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doc_query_defaults_are_applied() {
+        let query: DocQuery =
+            serde_json::from_value(serde_json::json!({"query": "gain"})).expect("deserialize");
+        assert_eq!(query.limit, 10);
+        assert!(query.entity_type.is_none());
+        assert_eq!(query.validate(50), Ok(()));
+    }
+
+    #[test]
+    fn doc_query_validation_rejects_bad_inputs() {
+        let mut query: DocQuery =
+            serde_json::from_value(serde_json::json!({"query": "gain"})).expect("deserialize");
+        query.query.clear();
+        assert!(query.validate(50).is_err());
+
+        let query: DocQuery = serde_json::from_value(serde_json::json!({
+            "query": "gain",
+            "limit": 51
+        }))
+        .expect("deserialize");
+        assert!(query.validate(50).is_err());
+    }
+
+    #[test]
+    fn parse_request_defaults_and_validation() {
+        let request: ParseRequest = serde_json::from_value(serde_json::json!({
+            "source": "note(\"c3\")"
+        }))
+        .expect("deserialize");
+        assert!(request.include_text);
+        assert_eq!(request.max_nodes, 1000);
+        assert_eq!(request.validate(65536, 20000), Ok(()));
+
+        let empty = ParseRequest {
+            source: String::new(),
+            include_text: true,
+            max_nodes: 5000,
+        };
+        assert!(empty.validate(65536, 20000).is_err());
+    }
+
+    #[test]
+    fn diagnostic_round_trips_through_json() {
+        let diagnostic = Diagnostic {
+            severity: Severity::Warning,
+            code: "syntax-error".to_owned(),
+            message: "unexpected token".to_owned(),
+            source: DiagnosticSource::Syntax,
+            range: Some(SourceRange {
+                start: SourceLocation {
+                    line: 0,
+                    utf16_column: 3,
+                },
+                end: SourceLocation {
+                    line: 0,
+                    utf16_column: 4,
+                },
+            }),
+        };
+        let json = serde_json::to_string(&diagnostic).expect("serialize");
+        let decoded: Diagnostic = serde_json::from_str(&json).expect("deserialize");
+        assert_eq!(decoded, diagnostic);
+        assert!(json.contains("\"syntax-error\""));
+        assert!(json.contains("\"warning\""));
+    }
+
+    #[test]
+    fn structured_node_round_trips_through_json() {
+        let node = StructuredNode {
+            kind: "source_file".to_owned(),
+            named: true,
+            span: None,
+            text: None,
+            fields: BTreeMap::new(),
+            children: vec![StructuredNode {
+                kind: "expression_statement".to_owned(),
+                named: true,
+                span: None,
+                text: Some("note(\"c3\")".to_owned()),
+                fields: BTreeMap::new(),
+                children: Vec::new(),
+            }],
+        };
+        let json = serde_json::to_string(&node).expect("serialize");
+        let decoded: StructuredNode = serde_json::from_str(&json).expect("deserialize");
+        assert_eq!(decoded, node);
+    }
+}

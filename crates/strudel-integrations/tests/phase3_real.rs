@@ -1,0 +1,82 @@
+//! Real integration tests against the pinned npm backends.
+//!
+//! These tests use the actual `strudel-lsp-server` and `strudel-formatter`
+//! binaries installed by `npm install`. They are distinct from mocked adapter
+//! tests and are skipped only when the npm install is absent.
+
+use std::path::Path;
+
+use serde_json::json;
+use strudel_core::{AnalysisRequest, FormatRequest, Formatter, LanguageAnalyzer};
+use strudel_integrations::{FormatterAdapter, LspAdapter};
+
+const LSP: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../node_modules/.bin/strudel-lsp-server"
+);
+const BRIDGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/resources/formatter_bridge.js");
+
+fn request(source: &str) -> AnalysisRequest {
+    AnalysisRequest {
+        uri: "file:///phase3.strdl".to_owned(),
+        source: source.to_owned(),
+        version: 1,
+        position: None,
+    }
+}
+
+#[tokio::test]
+async fn real_lsp_returns_diagnostics_for_invalid_source() {
+    if !Path::new(LSP).exists() {
+        eprintln!("skip: npm backend not installed");
+        return;
+    }
+    let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
+    let diagnostics = adapter
+        .diagnostics(&request("notARealFunction(\"x\")"))
+        .await
+        .expect("diagnostics succeed");
+    assert!(
+        !diagnostics.is_empty(),
+        "expected an unknown-global diagnostic from the real server"
+    );
+    assert!(diagnostics.iter().any(|item| item.code == "unknown-global"));
+}
+
+#[tokio::test]
+async fn real_lsp_explains_a_valid_expression() {
+    if !Path::new(LSP).exists() {
+        eprintln!("skip: npm backend not installed");
+        return;
+    }
+    let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
+    let explanations = adapter
+        .explain(&request("note(\"c3 e3 g3\").gain(0.7)"))
+        .await
+        .expect("explain succeeds");
+    assert!(
+        !explanations.is_empty(),
+        "expected hover or signature help from the real server"
+    );
+}
+
+#[tokio::test]
+async fn real_formatter_formats_source() {
+    if !Path::new(BRIDGE).exists() {
+        eprintln!("skip: formatter bridge missing");
+        return;
+    }
+    let adapter = FormatterAdapter::new("node", Path::new(BRIDGE))
+        .await
+        .expect("start formatter bridge");
+    let outcome = adapter
+        .format(&FormatRequest {
+            source: "$ : note(\"c3\")".to_owned(),
+            options: json!({}),
+        })
+        .await
+        .expect("format succeeds");
+    assert!(outcome.changed);
+    assert_eq!(outcome.formatted, "$: note(\"c3\")");
+    assert!(!outcome.partial);
+}

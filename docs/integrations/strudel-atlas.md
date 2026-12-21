@@ -130,18 +130,15 @@ declared `EntityType` values. Forward compatibility is therefore limited.
 
 ## Runtime loading — critical constraint
 
-There is **no embedding**: no `include_str!`, no `include_dir!`, no build
-script, no generated Rust constants. `Atlas::open` uses `std::fs` exclusively.
-A binary that uses `Atlas` needs a runtime data root containing `data/` and
-`sources/`.
+`Atlas::open(root)` still uses `std::fs` and needs a runtime data root with
+`data/` and `sources/`. Upstream later added `Atlas::from_entities` and
+`Atlas::from_json`, explicitly for consumers that embed a generated dataset.
 
-The standalone alternative is to embed the committed
-`generated/dataset.json`, deserialize into `Vec<Entity>`, and use
-`search::search_entities` plus a thin MCP-side index adapter for ID/alias/
-relationship lookups. This is strongly inferred from `export::full_json` and
-tests, but was not compiled here. It reuses the authoritative data and ranking
-without duplicating the knowledge model; it does mean distributing a copy of a
-generated artifact.
+The Phase 2 adapter uses `include_str!` on the committed
+`generated/dataset.json` and passes it to `Atlas::from_json`. This reuses
+Atlas's own ID, alias, relationship and search indexes instead of maintaining a
+parallel one here. It distributes a copy of a generated artifact, which is why
+the artifact must stay generated and version-recorded.
 
 Atlas's own docs confirm embedded/package loading is deferred pending a
 concrete distribution requirement, and its `docs/integrations.md` names
@@ -173,12 +170,11 @@ The real dataset is a realistic 91-entity fixture.
    sources are AGPL-3.0-or-later with attribution, so redistribution is
    permitted under AGPL terms. This project must comply with AGPL-3.0-only and
    preserve notices/attribution.
-2. **No embedded-dataset API.** The owner chose embedded generated JSON; a thin
-   adapter is still needed for ID/alias/relationship lookups.
-3. **Not published and license commit not pushed.** A `path` dependency needs
-   the sibling checkout at build time; a git dependency on the remote would not
-   see commit `91075fa`. A crates.io release or vendoring is needed for
-   independent distribution.
+2. **Embedded dataset now supported.** `Atlas::from_json` is used by the Phase 2
+   adapter; no local index duplication remains.
+3. **Not published.** A `path` dependency needs the sibling checkout at build
+   time. A crates.io release or vendoring is needed for independent
+   distribution; the license and source-catalog commits are on `origin/main`.
 4. **Generated JSON loses `upstream_version`** on 18 package records; use the
    raw `data/` tree if that field is required.
 5. **Forward compatibility.** Declared `EntityType` values not in the `Entity`

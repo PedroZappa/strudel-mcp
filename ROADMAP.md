@@ -16,8 +16,12 @@ active body.
   resource namespace.
 - [`docs/development/testing.md`](docs/development/testing.md) owns test layers,
   fixtures and the local gate.
-- [`docs/archive/ROADMAP-2026-12-21.md`](docs/archive/ROADMAP-2026-12-21.md)
-  holds the completed Phase 0 record. Nothing in it is reopened here.
+- [`docs/archive/ROADMAP-2026-12-21.md`](docs/archive/ROADMAP-2026-12-21.md),
+  [`docs/archive/PHASE-1-2026-12-21.md`](docs/archive/PHASE-1-2026-12-21.md) and
+  [`docs/archive/PHASE-2-2026-12-21.md`](docs/archive/PHASE-2-2026-12-21.md),
+  [`docs/archive/PHASE-3-2026-12-21.md`](docs/archive/PHASE-3-2026-12-21.md) and
+  [`docs/archive/R-08-2026-12-21.md`](docs/archive/R-08-2026-12-21.md) hold the
+  completed Phase 0–3 and wizard records. Nothing in them is reopened here.
 
 ## Status and priorities
 
@@ -35,64 +39,19 @@ active body.
 
 ## Current position
 
-Phase 0 is closed. The repository still contains only `AGENTS.md` and `docs/`;
-there is no workspace, no implementation and no installed dependency. All
-architecture decisions needed for Phase 1 are settled. Phase 1 has **not** been
-authorized for implementation.
+Phases 0–3 are closed. The stdio server exposes six tools; Atlas, tree-sitter,
+the pinned LSP and the pinned formatter are all exercised by real integration
+tests. No active implementation item remains.
 
 ## Active work
 
-### R-01 — Phase 1: workspace and contracts
-
-- [ ] **Status:** Proposed (P0). Owner authorization to implement is required.
-- **Outcome:** buildable workspace, typed domain contracts, error mapping,
-  integration traits, tool schemas and test infrastructure.
-- **Depends on:** Phase 0 archive; D-01/D-02/D-03/D-04/D-07 settled; D-05/D-06
-  as working assumptions.
-- **Owner of detail:** `docs/architecture/overview.md` §§4–6,
-  `docs/architecture/shared-intelligence-api.md`, `docs/protocol/tools.md`,
-  `docs/development/testing.md`.
-- **Exit criteria:** `cargo check --workspace --all-targets --locked` and
-  `cargo fmt --check` pass; crate boundaries contain no MCP types in the domain
-  layer; generated tool input/output schemas are asserted in tests.
-- **Next:** Agent — create the three-crate workspace, manifests, models, traits,
-  error taxonomy and test skeleton. Operator — authorize implementation.
-
-### R-02 — Phase 2: minimal MCP server
-
-- [ ] **Status:** Proposed (P0), depends on R-01.
-- **Outcome:** working stdio MCP server with `strudel_lookup` and
-  `strudel_inspect`, structured errors, and both lifecycle modes.
-- **Depends on:** local Atlas path dependency and embedded generated dataset;
-  published tree-sitter crates; AGPL notices in this repository.
-- **Owner of detail:** `docs/protocol/tools.md`,
-  `docs/architecture/overview.md` §7, `docs/integrations/strudel-atlas.md`,
-  `docs/integrations/tree-sitter.md`.
-- **Exit criteria:** `cargo build --locked`, `cargo test`, `cargo clippy -- -D
-  warnings`, `cargo fmt --check` pass; `server/discover` and legacy `initialize`
-  work over stdio; stdout carries only JSON-RPC; real OpenCode discovery is
-  verified; protocol tests are distinguished from stdio integration tests.
-- **Next:** Agent — implement adapters, tools and protocol tests. Operator —
-  verify OpenCode discovery and decide on the optional wizard (R-08).
-
-### R-03 — Phase 3: language intelligence
-
-- [ ] **Status:** Proposed (P1), depends on R-02.
-- **Outcome:** `strudel_validate`, `strudel_diagnostics` and `strudel_explain`
-  through the LSP subprocess; `strudel_format` through the Node bridge.
-- **Owner of detail:** `docs/integrations/strudel-lsp.md`,
-  `docs/integrations/formatter.md`, `docs/integrations/mini-notation.md`.
-- **Exit criteria:** real integration tests use the pinned npm binaries and
-  sibling fixtures; `BackendUnavailable` is returned cleanly without Node;
-  no formatting or semantic rules are reimplemented in Rust.
-- **Next:** Operator — approve npm installation and accept the Node 24/26
-  runtime dependency. Agent — implement adapters and fixtures.
+No active implementation items. Phase 4 and Phase 5 are proposed below; Phase 6
+is blocked on release decisions.
 
 ## Blocked / awaiting operator
 
-- [ ] **R-04 — Phase 4: Atlas resources (P1).** Blocked only on R-02/R-03
-  sequencing; source attribution is already resolved upstream. Owner of detail:
-  `docs/protocol/tools.md`.
+- [ ] **R-04 — Phase 4: Atlas resources (P1).** Proposed; source attribution is
+  resolved upstream. Owner of detail: `docs/protocol/tools.md`.
 - [ ] **R-05 — Phase 6: distribution (P0 for release).** Blocked on D-03's
   release choice (publish Atlas or vendor it), D-04 legal review, and AGPL
   notices/source availability in this repository. Owner of detail:
@@ -109,9 +68,6 @@ owning documents so a future decision does not rediscover it.
   `strudel_pattern_structure` need a documented upstream headless adapter. Do
   not write a competing parser. Owner of detail:
   `docs/integrations/mini-notation.md`.
-- [ ] **R-08 — Interactive OpenCode compatibility wizard.** Opt-in only, asked
-  after R-02; never added to `check`, `verify` or CI without explicit approval.
-  Owner of detail: `docs/development/testing.md`.
 - [ ] **R-09 — Advanced integrations (Phase 7).** Neovim live context, runtime
   integration and musical-intent analysis. Not on the critical path.
 
@@ -120,6 +76,10 @@ owning documents so a future decision does not rediscover it.
 | Item | Closed | Record |
 | --- | --- | --- |
 | Phase 0 — Ecosystem investigation | 2026-12-21 | [`docs/archive/ROADMAP-2026-12-21.md`](docs/archive/ROADMAP-2026-12-21.md) |
+| R-01 / Phase 1 — Workspace and contracts | 2026-12-21 | [`docs/archive/PHASE-1-2026-12-21.md`](docs/archive/PHASE-1-2026-12-21.md) |
+| R-02 / Phase 2 — Minimal MCP server | 2026-12-21 | [`docs/archive/PHASE-2-2026-12-21.md`](docs/archive/PHASE-2-2026-12-21.md) |
+| R-08 — OpenCode compatibility wizard | 2026-12-21 | [`docs/archive/R-08-2026-12-21.md`](docs/archive/R-08-2026-12-21.md) |
+| R-03 / Phase 3 — Language intelligence | 2026-12-21 | [`docs/archive/PHASE-3-2026-12-21.md`](docs/archive/PHASE-3-2026-12-21.md) |
 
 ## Guiding constraints
 

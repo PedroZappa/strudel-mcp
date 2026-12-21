@@ -1,0 +1,228 @@
+use std::process::Stdio;
+
+use serde_json::{Value, json};
+use tokio::{
+    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+    process::{Child, Command},
+    time::{Duration, timeout},
+};
+
+fn spawn_server() -> Child {
+    Command::new(env!("CARGO_BIN_EXE_strudel-mcp"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn strudel-mcp")
+}
+
+async fn send(stdin: &mut tokio::process::ChildStdin, message: Value) {
+    let line = serde_json::to_string(&message).expect("serialize request");
+    stdin
+        .write_all(line.as_bytes())
+        .await
+        .expect("write request");
+    stdin.write_all(b"\n").await.expect("write newline");
+    stdin.flush().await.expect("flush request");
+}
+
+async fn read_response(stdout: &mut BufReader<tokio::process::ChildStdout>) -> Value {
+    timeout(Duration::from_secs(15), async {
+        loop {
+            let mut line = String::new();
+            let read = stdout.read_line(&mut line).await.expect("read stdout");
+            assert_ne!(read, 0, "server closed stdout before responding");
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            let value: Value = serde_json::from_str(trimmed).expect("valid JSON-RPC message");
+            if value.get("id").is_some() {
+                return value;
+            }
+        }
+    })
+    .await
+    .expect("response within timeout")
+}
+
+#[tokio::test]
+async fn stdio_server_discovers_and_calls_tools() {
+    let mut child = spawn_server();
+    let mut stdin = child.stdin.take().expect("child stdin");
+    let mut stdout = BufReader::new(child.stdout.take().expect("child stdout"));
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "test-client", "version": "1.0.0"}
+            }
+        }),
+    )
+    .await;
+    let init = read_response(&mut stdout).await;
+    assert_eq!(init["id"], 1);
+    assert!(init["result"]["serverInfo"]["name"].is_string());
+
+    send(
+        &mut stdin,
+        json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+    )
+    .await;
+
+    send(
+        &mut stdin,
+        json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}),
+    )
+    .await;
+    let listed = read_response(&mut stdout).await;
+    let names: Vec<&str> = listed["result"]["tools"]
+        .as_array()
+        .expect("tool array")
+        .iter()
+        .map(|tool| tool["name"].as_str().expect("tool name"))
+        .collect();
+    for expected in [
+        "strudel_lookup",
+        "strudel_inspect",
+        "strudel_validate",
+        "strudel_diagnostics",
+        "strudel_explain",
+        "strudel_format",
+    ] {
+        assert!(names.contains(&expected), "missing tool {expected}");
+    }
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "strudel_lookup",
+                "arguments": {"query": "jux", "limit": 5}
+            }
+        }),
+    )
+    .await;
+    let called = read_response(&mut stdout).await;
+    assert_eq!(
+        called["result"]["structuredContent"]["source"],
+        "strudel-atlas"
+    );
+    assert!(
+        !called["result"]["structuredContent"]["results"]
+            .as_array()
+            .expect("results array")
+            .is_empty()
+    );
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "name": "strudel_inspect",
+                "arguments": {"source": "s(\"bd sd\")"}
+            }
+        }),
+    )
+    .await;
+    let inspected = read_response(&mut stdout).await;
+    assert_eq!(
+        inspected["result"]["structuredContent"]["root"]["kind"],
+        "source_file"
+    );
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {
+                "name": "strudel_format",
+                "arguments": {"source": "$ : note(\"c3\")", "options": {}}
+            }
+        }),
+    )
+    .await;
+    let formatted = read_response(&mut stdout).await;
+    assert_eq!(
+        formatted["result"]["structuredContent"]["formatted"],
+        "$: note(\"c3\")"
+    );
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {
+                "name": "strudel_diagnostics",
+                "arguments": {
+                    "uri": "file:///stdio.strdl",
+                    "source": "notARealFunction(\"x\")",
+                    "version": 1
+                }
+            }
+        }),
+    )
+    .await;
+    let diagnostics = read_response(&mut stdout).await;
+    assert!(
+        !diagnostics["result"]["structuredContent"]["diagnostics"]
+            .as_array()
+            .expect("diagnostics array")
+            .is_empty()
+    );
+
+    drop(stdin);
+    let _ = child.kill().await;
+}
+
+#[tokio::test]
+async fn stdio_server_answers_server_discover() {
+    let mut child = spawn_server();
+    let mut stdin = child.stdin.take().expect("child stdin");
+    let mut stdout = BufReader::new(child.stdout.take().expect("child stdout"));
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "server/discover",
+            "params": {
+                "_meta": {
+                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                    "io.modelcontextprotocol/clientCapabilities": {},
+                    "io.modelcontextprotocol/clientInfo": {
+                        "name": "test-client",
+                        "version": "1.0.0"
+                    }
+                }
+            }
+        }),
+    )
+    .await;
+    let discovered = read_response(&mut stdout).await;
+    assert_eq!(discovered["id"], 1);
+    let versions = discovered["result"]["supportedVersions"]
+        .as_array()
+        .expect("supported versions");
+    assert!(versions.iter().any(|value| value == "2026-07-28"));
+
+    drop(stdin);
+    let _ = child.kill().await;
+}

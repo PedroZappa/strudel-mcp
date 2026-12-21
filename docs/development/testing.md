@@ -70,11 +70,15 @@ Do not invent thresholds; record hardware and backend versions with results.
 Expected local gate once code exists:
 
 ```sh
-cargo fmt --check
+cargo fmt -p strudel-core -p strudel-integrations -p strudel-mcp -- --check
 cargo check --workspace --all-targets --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 ```
+
+Formatting is scoped to the three workspace crates: `cargo fmt --all` also
+reaches the external Atlas path dependency, whose working tree is owned by
+another project and must not be reformatted here.
 
 `Cargo.lock` must be committed. Modifying Git state (including `git add`,
 `git commit`, and `git push`) requires explicit per-command approval. Installing

@@ -1,0 +1,11 @@
+{
+  "name": "strudel-mcp-backends",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pinned Node backends for strudel-mcp",
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "strudel-formatter": "0.1.0",
+    "strudel-lsp-server": "1.5.0"
+  }
+}

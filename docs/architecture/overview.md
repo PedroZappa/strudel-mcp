@@ -1,12 +1,8 @@
 # Architecture and ecosystem investigation (Phase 0)
 
-Status: investigation and proposal. Nothing in this document describes
-implemented functionality. All Phase 0 work was read-only: no external
-repository was modified and no dependency was installed. Detailed evidence is
-in `docs/integrations/`. This document owns architecture detail; the living
-index of outstanding work is [`ROADMAP.md`](../../ROADMAP.md), and the closed
-Phase 0 record is in
-[`docs/archive/ROADMAP-2026-12-21.md`](../archive/ROADMAP-2026-12-21.md).
+Status: Phases 0–3 are complete and verified. This document owns architecture
+detail; the living index of outstanding work is [`ROADMAP.md`](../../ROADMAP.md),
+with closed phase records in [`docs/archive/`](../archive/).
 
 ## 1. Repository starting point
 
@@ -39,7 +35,7 @@ and should answer `server/discover`.
 
 | Component | Form | License | Reusable for | Main limitation |
 |---|---|---|---|---|
-| `strudel-atlas` 0.1.0 | Rust lib + `atlas` CLI; path dependency only | **None declared** | Authoritative docs, typed entities, ranked search, examples | No license; not published; `Atlas::open` needs runtime `data/`; no embedded dataset API |
+| `strudel-atlas` 0.1.0 | Rust lib + `atlas` CLI; path dependency only | AGPL-3.0-only | Authoritative docs, typed entities, ranked search, examples | Not published; `Atlas::open` needs runtime `data/`, but `Atlas::from_json` now loads the embedded dataset |
 | `tree-sitter-strudel` 2.1.1 | Published Rust crate + npm/PyPI/Swift bindings | **AGPL-3.0-only** | Structural parsing, mini-notation CST, queries | No semantics; known JS syntax gaps; copyleft obligations |
 | `strudel-lsp-server` 1.5.0 | Published npm binary, stdio LSP | **AGPL-3.0-only** | Diagnostics, hover, completion, signature help, symbols, formatting façade | Node 24/26 required; no raw mini AST or full semantic JSON over LSP; no custom methods |
 | `strudel-formatter` 0.1.0 | Published npm CommonJS library | **AGPL-3.0-only** | `strudel_format` | No CLI/JSON transport; Node adapter required; pins parser 2.0.3 |
