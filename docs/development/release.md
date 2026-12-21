@@ -106,6 +106,8 @@ Before any push: `git add -A`, `make check`, `git diff --cached --check`, then
       release-notes template under `dist/strudel-mcp/`.
 - [x] Verify the packaged binary honors environment overrides by formatting a
       snippet through the staged bridge script.
+- [x] Generate `THIRD_PARTY_NOTICES.md` from `cargo metadata` and installed npm
+      manifests, and include it in the staged package.
 - [ ] Wait for the Atlas owner to publish a crates.io release, then replace the
       path dependency with a pinned version and verify a clean-checkout build.
 - [ ] Complete the legal review recorded in D-04/D-10 before publication.

@@ -9,6 +9,8 @@ Keep a Changelog; the project is licensed AGPL-3.0-only.
   `make verify`), a release-notes template, and the Phase 6 release plan.
 - `STRUDEL_MCP_*` environment overrides for LSP command, Node runtime,
   formatter bridge, limits and optional Atlas data root.
+- `THIRD_PARTY_NOTICES.md` inventory of declared Rust and npm licenses,
+  included in the staged release package.
 
 ## Unreleased
 

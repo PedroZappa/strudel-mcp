@@ -10,9 +10,11 @@ This project is AGPL-3.0-only. The corresponding source is available at:
 
 https://github.com/PedroZappa/strudel-mcp
 
-The full license text is included as `LICENSE`. Upstream Atlas, tree-sitter,
-strudel-lsp-server and strudel-formatter notices and attribution are preserved
-in the repository and in the embedded Atlas resources.
+The full license text is included as `LICENSE`. `THIRD_PARTY_NOTICES.md` lists
+the declared licenses of the resolved Rust and npm dependency graph. Upstream
+Atlas, tree-sitter, strudel-lsp-server and strudel-formatter notices and
+attribution are preserved in the repository and in the embedded Atlas
+resources.
 
 ## Requirements
 

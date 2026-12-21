@@ -31,7 +31,7 @@ package: build-release ## Stage a distributable directory under dist/
 	mkdir -p dist/strudel-mcp/examples/opencode
 	mkdir -p dist/strudel-mcp/resources
 	install -m 755 target/release/strudel-mcp dist/strudel-mcp/
-	install -m 644 LICENSE README.md CHANGELOG.md package.json package-lock.json dist/strudel-mcp/
+	install -m 644 LICENSE THIRD_PARTY_NOTICES.md README.md CHANGELOG.md package.json package-lock.json dist/strudel-mcp/
 	install -m 644 examples/opencode/opencode.jsonc dist/strudel-mcp/examples/opencode/
 	install -m 644 docs/development/release-notes-template.md dist/strudel-mcp/RELEASE_NOTES.md
 	install -m 644 crates/strudel-integrations/resources/formatter_bridge.js dist/strudel-mcp/resources/
