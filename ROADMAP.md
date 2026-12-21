@@ -50,14 +50,16 @@ active implementation item remains.
 
 ## Active work
 
-No active implementation items. Phase 6 is blocked on release decisions.
+No active implementation items. Phase 6 is blocked on an external Atlas
+crates.io release and the release legal review.
 
 ## Blocked / awaiting operator
 
-- [ ] **R-05 — Phase 6: distribution (P0 for release).** Blocked on D-03's
-  release choice (publish Atlas or vendor it), D-04 legal review, and AGPL
-  notices/source availability in this repository. Owner of detail:
-  `docs/architecture/decisions.md`.
+- [ ] **R-05 — Phase 6: distribution (P0 for release).** D-09 chose to publish
+  `strudel-atlas` to crates.io and pin it; D-10 chose the public repository as
+  the AGPL source offer. Blocked until the Atlas owner publishes a release and
+  the legal review in D-04/D-10 is completed. Owner of detail:
+  `docs/architecture/decisions.md` and `docs/development/release.md`.
 
 ## Deferred
 
