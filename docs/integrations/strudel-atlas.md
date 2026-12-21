@@ -7,7 +7,7 @@ committed data/schemas/docs, and read-only JSON analysis.
 
 **Recheck result:** commit `91075fa` adds a `LICENSE` file, a `license` field in
 `Cargo.toml`, and a README license section. The project is now explicitly
-**AGPL-3.0-only**. See "License status" below.
+**AGPL-3.0-or-later**. See "License status" below.
 
 ## Identity and distribution
 
@@ -18,7 +18,7 @@ committed data/schemas/docs, and read-only JSON analysis.
 | Edition | 2024 |
 | Published on crates.io | Still unverified and likely absent: `cargo search strudel-atlas` returns no listing, and the crates.io API responded 403 from this environment |
 | Workspace | Standalone crate; no parent workspace |
-| License | **AGPL-3.0-only** since commit `91075fa` (LICENSE, `license` field, README) |
+| License | **AGPL-3.0-or-later** since commit `91075fa` (LICENSE, `license` field, README) |
 | Binaries | `atlas` from `src/main.rs` (clap) |
 | Dependencies | `serde`, `serde_json`, `thiserror`, `clap`, `clap_complete` |
 
@@ -31,7 +31,7 @@ this becomes a concrete cost.
 
 - Commit `91075fa` ("chore: add AGPL-3.0 license and README") adds a 35,195-byte
   `LICENSE` containing the full GNU AGPL v3 text, a copyright line
-  "Copyright (c) 2026-present Zedro", `license = "AGPL-3.0-only"` in
+  "Copyright (c) 2026-present Zedro", `license = "AGPL-3.0-or-later"` in
   `Cargo.toml`, and a README "License" section.
 - Commit `0967b9f` ("chore: populate source catalog and format code") adds the
   formatting changes and replaces the single null-valued source record with
@@ -42,9 +42,9 @@ this becomes a concrete cost.
   plus upstream repository/krill/package-manifest records. Every record has
   `license: "AGPL-3.0-or-later"` and non-null attribution (for example
   "Generated from Strudel JSDoc; Strudel contributors"). Upstream's
-  `or-later` terms are compatible with this project's AGPL-3.0-only choice.
+  `or-later` terms match this project's AGPL-3.0-or-later choice.
 
-The license grants redistribution under AGPL-3.0-only terms, which means any
+The license grants redistribution under AGPL-3.0-or-later terms, which means any
 derivative work embedding Atlas code or its dataset must itself comply with
 AGPL (source availability, license notices, attribution). That is a project
 licensing decision, not an automatic approval of a release.
@@ -169,9 +169,9 @@ The real embedded dataset is the integration fixture; its size changes upstream.
 
 ## Risks and decisions required
 
-1. **License resolved, obligations remain.** Atlas is AGPL-3.0-only and its
+1. **License resolved, obligations remain.** Atlas is AGPL-3.0-or-later and its
    sources are AGPL-3.0-or-later with attribution, so redistribution is
-   permitted under AGPL terms. This project must comply with AGPL-3.0-only and
+   permitted under AGPL terms. This project must comply with AGPL-3.0-or-later and
    preserve notices/attribution.
 2. **Embedded dataset now supported.** `Atlas::from_json` is used by the Phase 2
    adapter; no local index duplication remains.

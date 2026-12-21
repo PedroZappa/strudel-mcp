@@ -11,7 +11,7 @@ files. SPDX expressions are reproduced as declared by each package.
 ## Project code
 
 `strudel-core`, `strudel-integrations`, `strudel-mcp` and `strudel-atlas` are
-AGPL-3.0-only. The full project license text is in `LICENSE`.
+AGPL-3.0-or-later. The full project license text is in `LICENSE`.
 
 ## Rust dependencies by declared license
 

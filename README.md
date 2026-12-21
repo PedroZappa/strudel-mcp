@@ -41,4 +41,4 @@ is in [`ROADMAP.md`](ROADMAP.md); architecture and decisions are under
 
 ## License
 
-AGPL-3.0-only. See [`LICENSE`](LICENSE).
+AGPL-3.0-or-later. See [`LICENSE`](LICENSE).

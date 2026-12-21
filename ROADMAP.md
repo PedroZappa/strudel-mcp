@@ -87,7 +87,7 @@ owning documents so a future decision does not rediscover it.
 
 ## Guiding constraints
 
-- `strudel-mcp` is AGPL-3.0-only; preserve upstream notices and attribution.
+- `strudel-mcp` is AGPL-3.0-or-later; preserve upstream notices and attribution.
 - No dependency installation, sudo, deletion, Git mutation or first-time
   execution of untrusted binaries without explicit per-command approval.
 - No arbitrary code execution from Strudel source; parsing and inspection only.

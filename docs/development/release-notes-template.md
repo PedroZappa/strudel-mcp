@@ -6,7 +6,7 @@ State what changed in this release. Keep it short and factual.
 
 ## Source offer
 
-This project is AGPL-3.0-only. The corresponding source is available at:
+This project is AGPL-3.0-or-later. The corresponding source is available at:
 
 https://github.com/PedroZappa/strudel-mcp
 
@@ -55,4 +55,4 @@ Record the exact commands and results for this release, using `make check` and
 
 ## Legal
 
-AGPL-3.0-only. Legal review is required before publication.
+AGPL-3.0-or-later. Legal review is required before publication.

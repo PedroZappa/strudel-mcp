@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to this project are documented here. The format follows
-Keep a Changelog; the project is licensed AGPL-3.0-only.
+Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
 ### Planning
 

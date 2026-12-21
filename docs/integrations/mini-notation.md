@@ -7,8 +7,8 @@ project investigations. No parser was written or executed in this repository.
 
 | Component | What it provides | Reusable from Rust? |
 |---|---|---|
-| `tree-sitter-strudel` 2.1.1 (Rust, AGPL-3.0-only) | Structural CST inside double-quoted strings and untagged template literals; `mini_pattern` and 18 related node types reached via `child_by_field_name("pattern")` | Yes, directly as a linked crate |
-| `strudel-lsp-server` 1.5.0 (Node, AGPL-3.0-only) | Hand-written lexer + recovery AST with 19 token kinds and 4 structural issue codes; mini-aware diagnostics/hover/completion when called through LSP | Only indirectly: LSP projections; raw token/AST JSON is internal, reachable only by unsupported deep import or a new headless adapter |
+| `tree-sitter-strudel` 2.1.1 (Rust, AGPL-3.0-or-later) | Structural CST inside double-quoted strings and untagged template literals; `mini_pattern` and 18 related node types reached via `child_by_field_name("pattern")` | Yes, directly as a linked crate |
+| `strudel-lsp-server` 1.5.0 (Node, AGPL-3.0-or-later) | Hand-written lexer + recovery AST with 19 token kinds and 4 structural issue codes; mini-aware diagnostics/hover/completion when called through LSP | Only indirectly: LSP projections; raw token/AST JSON is internal, reachable only by unsupported deep import or a new headless adapter |
 | `strudel-atlas` 0.1.0 (Rust, license absent) | 12 `mini_notation_operator` entities with `symbol`, semantics, operand/nesting rules, examples; ranked symbol matching in `search_entities` | Yes, via library types; `parser_mappings` are currently empty |
 | `strudel-formatter` 0.1.0 (Node, AGPL) | Treats mini-notation as opaque and preserves it verbatim | Yes, via a Node adapter; no restructuring |
 

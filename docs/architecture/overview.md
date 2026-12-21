@@ -35,10 +35,10 @@ and should answer `server/discover`.
 
 | Component | Form | License | Reusable for | Main limitation |
 |---|---|---|---|---|
-| `strudel-atlas` 0.1.0 | Rust lib + `atlas` CLI; path dependency only | AGPL-3.0-only | Authoritative docs, typed entities, ranked search, examples | Not published; `Atlas::open` needs runtime `data/`, but `Atlas::from_json` now loads the embedded dataset |
-| `tree-sitter-strudel` 2.1.1 | Published Rust crate + npm/PyPI/Swift bindings | **AGPL-3.0-only** | Structural parsing, mini-notation CST, queries | No semantics; known JS syntax gaps; copyleft obligations |
-| `strudel-lsp-server` 1.5.0 | Published npm binary, stdio LSP | **AGPL-3.0-only** | Diagnostics, hover, completion, signature help, symbols, formatting façade | Node 24/26 required; no raw mini AST or full semantic JSON over LSP; no custom methods |
-| `strudel-formatter` 0.1.0 | Published npm CommonJS library | **AGPL-3.0-only** | `strudel_format` | No CLI/JSON transport; Node adapter required; pins parser 2.0.3 |
+| `strudel-atlas` 0.1.0 | Rust lib + `atlas` CLI; path dependency only | AGPL-3.0-or-later | Authoritative docs, typed entities, ranked search, examples | Not published; `Atlas::open` needs runtime `data/`, but `Atlas::from_json` now loads the embedded dataset |
+| `tree-sitter-strudel` 2.1.1 | Published Rust crate + npm/PyPI/Swift bindings | **AGPL-3.0-or-later** | Structural parsing, mini-notation CST, queries | No semantics; known JS syntax gaps; copyleft obligations |
+| `strudel-lsp-server` 1.5.0 | Published npm binary, stdio LSP | **AGPL-3.0-or-later** | Diagnostics, hover, completion, signature help, symbols, formatting façade | Node 24/26 required; no raw mini AST or full semantic JSON over LSP; no custom methods |
+| `strudel-formatter` 0.1.0 | Published npm CommonJS library | **AGPL-3.0-or-later** | `strudel_format` | No CLI/JSON transport; Node adapter required; pins parser 2.0.3 |
 
 What exists and can be reused: Atlas's knowledge model, entity data, and
 ranking; tree-sitter's grammar, CST, queries, and corpus; the LSP's analysis
@@ -89,7 +89,7 @@ Two viable Atlas modes:
   the installed binary must find `data/` and `sources/` at runtime.
 
 Owner decisions: **A** (embedded generated JSON) and a **path dependency** to
-`../strudel-atlas` for development (D-03). Atlas is now AGPL-3.0-only, so
+`../strudel-atlas` for development (D-03). Atlas is now AGPL-3.0-or-later, so
 embedding is permitted subject to AGPL compliance. Publication or vendoring is
 still required before release. See `docs/architecture/decisions.md`.
 
@@ -193,7 +193,7 @@ the formatter use UTF-16 code units. Conversion happens inside adapters.
 
 ## 7. First tool schemas and milestone
 
-See `docs/protocol/tools.md`. With Atlas licensed AGPL-3.0-only and a path
+See `docs/protocol/tools.md`. With Atlas licensed AGPL-3.0-or-later and a path
 dependency approved for development, the first milestone implements **two**
 functional tools, as AGENTS.md Phase 2 expected:
 
@@ -212,7 +212,7 @@ Exit criteria for milestone 1 (Phase 2):
   payloads are handled with documented error shapes.
 - Real OpenCode discovery is verified with a local `mcp.servers` entry.
 - Tests distinguish in-process protocol checks from real stdio checks.
-- Project carries AGPL-3.0-only license metadata and notices.
+- Project carries AGPL-3.0-or-later license metadata and notices.
 
 `strudel_validate` starts as a syntax-only projection of `strudel_inspect`;
 it gains semantic diagnostics when the LSP adapter lands. `strudel_format`
@@ -245,7 +245,7 @@ repository adopts a ROADMAP.md; there is none today.
 
 ## 10. Decision summary and remaining owner actions
 
-- **D-01 — resolved:** Atlas is explicitly AGPL-3.0-only (LICENSE, Cargo.toml,
+- **D-01 — resolved:** Atlas is explicitly AGPL-3.0-or-later (LICENSE, Cargo.toml,
   README, commit `91075fa`, now on `origin/main`). Embedding and redistribution
   are permitted under AGPL terms; notices and source availability must be
   preserved.
@@ -254,7 +254,7 @@ repository adopts a ROADMAP.md; there is none today.
   development. Publication or vendoring must be settled before release.
 - **D-04 — decided:** link the parser and use subprocesses for LSP/formatter;
   legal review before release is still outstanding.
-- **D-07 — decided:** `strudel-mcp` is AGPL-3.0-only.
+- **D-07 — decided:** `strudel-mcp` is AGPL-3.0-or-later.
 - **D-08 — resolved upstream:** commit `0967b9f` fills `sources/sources.json`
   with 14 records, all `AGPL-3.0-or-later` with attribution. Preserve that
   attribution in tool output and release notices.

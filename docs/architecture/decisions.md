@@ -21,15 +21,15 @@ null`. All 91 entities are `documentation_derived`. Embedding or shipping
 **Decision (owner, 2026-12-21).** Option 1: ask the Atlas owner first.
 
 **Recheck (2026-12-21).** Commit `91075fa` adds `LICENSE` (full AGPL v3,
-copyright 2026-present Zedro), `license = "AGPL-3.0-only"` in `Cargo.toml`, and
+copyright 2026-present Zedro), `license = "AGPL-3.0-or-later"` in `Cargo.toml`, and
 a README license section. The missing-license blocker is resolved. Redistribution
-and embedding are permitted under AGPL-3.0-only; compliance (license notices,
+and embedding are permitted under AGPL-3.0-or-later; compliance (license notices,
 source availability, attribution) is now required of any derivative work.
 Commit `0967b9f` subsequently populated the source catalog and pushed both
 commits; `main` is in sync with `origin/main`.
 
 **Consequences.** Embedding is legally possible subject to AGPL compliance.
-D-07 settled this project's license as AGPL-3.0-only; D-08 confirmed source-level
+D-07 settled this project's license as AGPL-3.0-or-later; D-08 confirmed source-level
 attribution.
 
 ## D-02 — Atlas dataset access mode
@@ -77,10 +77,10 @@ clean, so the local checkout is a stable build input.
 **Consequences.** `strudel_lookup` returns to milestone 1. Independent
 distribution remains blocked until publication or vendoring is chosen.
 
-## D-04 — AGPL-3.0-only posture
+## D-04 — AGPL-3.0-or-later posture
 
 **Context.** `tree-sitter-strudel` 2.1.1 (linked into the Rust binary),
-`strudel-lsp-server`, and `strudel-formatter` are AGPL-3.0-only. Earlier
+`strudel-lsp-server`, and `strudel-formatter` are AGPL-3.0-or-later. Earlier
 `tree-sitter-strudel` 1.1.x releases were MIT but lack the current mini CST.
 Spawning a separate process over stdio is commonly treated differently from
 linking, but embedding or redistributing upstream code or generated snapshots
@@ -88,7 +88,7 @@ may create distribution obligations. This is an engineering risk assessment,
 not legal advice.
 
 **Options.**
-1. Accept AGPL-3.0-only for the whole MCP project; use all four components.
+1. Accept AGPL-3.0-or-later for the whole MCP project; use all four components.
 2. Keep AGPL components at arm's length where possible: LSP and formatter as
    subprocesses, but tree-sitter still linked for structural parsing.
 3. Avoid linking AGPL code: drop tree-sitter parsing and rely only on LSP
@@ -140,21 +140,21 @@ tools with real integration tests.
 
 ## D-07 — License of strudel-mcp itself
 
-**Context.** After Atlas added AGPL-3.0-only, every component this server links
-or embeds is AGPL-3.0-only: Atlas, tree-sitter-strudel, LSP, and formatter.
+**Context.** After Atlas added AGPL-3.0-or-later, every component this server links
+or embeds is AGPL-3.0-or-later: Atlas, tree-sitter-strudel, LSP, and formatter.
 A distributed binary containing Atlas code and the linked parser is very likely
 a derivative work requiring AGPL-3.0-or-later compatibility. The global
 engineering standard forbids selecting or changing a project license without
 explicit owner approval.
 
 **Options.**
-1. License `strudel-mcp` AGPL-3.0-only and include required notices.
+1. License `strudel-mcp` AGPL-3.0-or-later and include required notices.
 2. Pause release work for external legal review before choosing.
 3. Restructure to avoid linked AGPL code (would remove tree-sitter parsing and
    the Atlas library, materially reducing functionality).
 
 **Decision (owner, 2026-12-21).** Option 1: license `strudel-mcp`
-**AGPL-3.0-only**. Preserve upstream notices, include the full license text,
+**AGPL-3.0-or-later**. Preserve upstream notices, include the full license text,
 and provide source as AGPL requires for distributed binaries.
 
 **Consequences.** No permissive-license path is available while AGPL code is
@@ -205,7 +205,7 @@ dependency and the need for a published Atlas release remain unchanged.
 
 ## D-10 — AGPL release compliance
 
-**Context.** The distributed binary links AGPL-3.0-only Atlas and tree-sitter
+**Context.** The distributed binary links AGPL-3.0-or-later Atlas and tree-sitter
 code and ships AGPL npm backends. `LICENSE` and source attribution are present,
 but a release must state how corresponding source is offered and preserve
 upstream notices.
@@ -229,13 +229,13 @@ remains a release gate, not a development blocker.
 
 | ID | Affects phase | Status |
 |---|---|---|
-| D-01 | 2, 4, 6 | Resolved: Atlas is AGPL-3.0-only; redistributable under AGPL terms |
+| D-01 | 2, 4, 6 | Resolved: Atlas is AGPL-3.0-or-later; redistributable under AGPL terms |
 | D-02 | 1, 2, 4 | Decided: embed generated JSON |
 | D-03 | 1, 6 | Decided: path dependency for development; publish/vendor before release |
 | D-04 | 2, 3, 6 | Decided: link parser + subprocesses; legal review before release |
 | D-05 | 1 | Working assumption; object if disputed |
 | D-06 | 2, 3 | Implemented: npm install approved; graceful fallback when missing |
-| D-07 | 6 | Decided: strudel-mcp is AGPL-3.0-only |
+| D-07 | 6 | Decided: strudel-mcp is AGPL-3.0-or-later |
 | D-08 | 6 | Resolved upstream: source catalog has AGPL-3.0-or-later and attribution |
 | D-09 | 6 | Decided: publish Atlas to crates.io and pin; waiting on owner release |
 | D-10 | 6 | Decided: public repository as source offer; legal review still required |

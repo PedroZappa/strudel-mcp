@@ -12,7 +12,7 @@ read-only npm registry metadata fetch.
 | Local directory | `../strudel-lsp-server` |
 | npm package | `strudel-lsp-server` |
 | Version | `1.5.0` (`latest` on npm since 2026-12-13; README still says 1.4.0) |
-| License | **AGPL-3.0-only** |
+| License | **AGPL-3.0-or-later** |
 | Language/runtime | TypeScript ESM on Node `^24 \|\| ^26`, npm `>=11 <12` |
 | Binary | `strudel-lsp-server` → `dist/src/server.js` |
 | Transport | stdio only; JSON-RPC with `Content-Length: N\r\n\r\n<UTF-8 JSON>` framing |
@@ -168,7 +168,7 @@ extraction of the pinned metadata snapshot for documentation tools.
 1. **Node 24 or 26 runtime required** for the LSP child process; native
    tree-sitter prebuilds are validated on Linux x64, macOS arm64, and Windows
    x64, best-effort elsewhere.
-2. **AGPL-3.0-only** for the server, parser, and formatter. Spawning a separate
+2. **AGPL-3.0-or-later** for the server, parser, and formatter. Spawning a separate
    stdio process is the conservative posture; embedding or redistributing
    upstream JS/generated snapshots may create distribution obligations. Legal
    review required before bundling.

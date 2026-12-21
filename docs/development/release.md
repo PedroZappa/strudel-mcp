@@ -36,7 +36,7 @@ path dependency remains and no independent release build is claimed.
 
 ### D-10 — AGPL release compliance
 
-The project links AGPL-3.0-only Rust code and ships AGPL npm packages. AGPL
+The project links AGPL-3.0-or-later Rust code and ships AGPL npm packages. AGPL
 distribution normally requires source availability and preservation of notices.
 `LICENSE` and embedded source attribution are present, but the release must
 state how the corresponding source is offered and include upstream notices.

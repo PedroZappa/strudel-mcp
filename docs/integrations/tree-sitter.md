@@ -13,7 +13,7 @@ from the local checkout at `../tree-sitter-strdl`, its committed
 | Rust crate name | `tree-sitter-strudel` (directory and repo are `tree-sitter-strdl`) |
 | Version | `2.1.1` |
 | Edition | 2021 |
-| License | **AGPL-3.0-only** |
+| License | **AGPL-3.0-or-later** |
 | Repository | `https://github.com/pedrozappa/tree-sitter-strdl` |
 | Published | crates.io and npm as `tree-sitter-strudel` 2.1.1; PyPI as `tree-sitter-strudel` |
 | Rust crate identifier | `tree_sitter_strudel` |
@@ -126,7 +126,7 @@ priority, following `docs/queries.md` in the upstream project.
 
 ## Risks and decisions required
 
-1. **Licensing (unresolved, approval required).** `2.1.1` is AGPL-3.0-only;
+1. **Licensing (unresolved, approval required).** `2.1.1` is AGPL-3.0-or-later;
    earlier `1.1.x` releases were MIT. Embedding this parser into a distributed
    MCP binary creates network-copyleft obligations. This project must not pick a
    license or assume compatibility without an explicit owner decision.

@@ -14,7 +14,7 @@ output in that checkout.
 | npm package | `strudel-formatter` (unscoped) |
 | Version | `0.1.0` (`latest` on npm since 2026-12-02) |
 | Language | TypeScript compiled to CommonJS in `.build/` |
-| License | **AGPL-3.0-only** |
+| License | **AGPL-3.0-or-later** |
 | Node engine | `>=18` |
 | Runtime dependencies | `tree-sitter@0.25.1`, `tree-sitter-strudel@2.0.3` (exact pins) |
 | `bin` entry | **none** — no CLI exists |
@@ -128,7 +128,7 @@ upstream. An idempotency check and tests for `FormatterConfigError` and
 
 1. **Node runtime and npm install required.** Installing packages and adding a
    runtime dependency need explicit approval (global standards §6/§7).
-2. **AGPL-3.0-only.** Formatter and its pinned parser are AGPL. Running a
+2. **AGPL-3.0-or-later.** Formatter and its pinned parser are AGPL. Running a
    separate process over stdio is commonly treated differently from linking,
    but bundling or distributing the adapter with the binary needs legal review.
 3. **No upstream transport.** A small adapter must be owned and tested here.

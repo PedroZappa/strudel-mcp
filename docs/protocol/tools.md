@@ -4,7 +4,7 @@ Status: proposed schemas, not implemented. Schemas are generated from Rust
 types with `schemars` (JSON Schema 2020-12). Examples below are illustrative
 JSON, not normative schema text.
 
-Atlas is AGPL-3.0-only and a local path dependency is approved for development,
+Atlas is AGPL-3.0-or-later and a local path dependency is approved for development,
 so the first milestone exposes two functional tools: `strudel_lookup` and
 `strudel_inspect`. All tools return structured JSON; none returns unstructured
 prose as its primary result.
