@@ -187,6 +187,52 @@ async fn stdio_server_discovers_and_calls_tools() {
             .is_empty()
     );
 
+    send(
+        &mut stdin,
+        json!({"jsonrpc": "2.0", "id": 7, "method": "resources/list", "params": {}}),
+    )
+    .await;
+    let listed = read_response(&mut stdout).await;
+    let uris: Vec<&str> = listed["result"]["resources"]
+        .as_array()
+        .expect("resource array")
+        .iter()
+        .map(|item| item["uri"].as_str().expect("resource uri"))
+        .collect();
+    assert!(uris.contains(&"strudel://atlas/overview"));
+    assert!(uris.contains(&"strudel://atlas/mini-notation"));
+
+    send(
+        &mut stdin,
+        json!({"jsonrpc": "2.0", "id": 8, "method": "resources/templates/list", "params": {}}),
+    )
+    .await;
+    let templates = read_response(&mut stdout).await;
+    assert!(
+        templates["result"]["resourceTemplates"]
+            .as_array()
+            .expect("template array")
+            .iter()
+            .any(|item| item["uriTemplate"] == "strudel://atlas/entities/{id}")
+    );
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "resources/read",
+            "params": {"uri": "strudel://atlas/overview"}
+        }),
+    )
+    .await;
+    let resource = read_response(&mut stdout).await;
+    let text = resource["result"]["contents"][0]["text"]
+        .as_str()
+        .expect("resource text");
+    assert!(text.contains("dataset_version"));
+    assert!(text.contains("Strudel contributors"));
+
     drop(stdin);
     let _ = child.kill().await;
 }

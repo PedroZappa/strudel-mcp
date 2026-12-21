@@ -32,3 +32,6 @@ Keep a Changelog; the project is licensed AGPL-3.0-only.
   diagnostics/hover/signature help, Node formatter bridge, and the
   `strudel_validate`, `strudel_diagnostics`, `strudel_explain` and
   `strudel_format` tools. Real npm-backed integration tests verify all four.
+- Phase 4 Atlas resources: bounded domain collections, an entity URI template,
+  and an overview exposing dataset version and source attribution. Resources
+  are verified over stdio JSON-RPC.

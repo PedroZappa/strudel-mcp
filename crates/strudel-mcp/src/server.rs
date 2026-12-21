@@ -3,15 +3,21 @@
 use std::sync::Arc;
 
 use rmcp::{
-    ErrorData as McpError, ServerHandler,
+    ErrorData as McpError, RoleServer, ServerHandler,
     handler::server::wrapper::Parameters,
-    model::{CallToolResult, ContentBlock},
+    model::{
+        CallToolResult, ContentBlock, Implementation, ListResourceTemplatesResult,
+        ListResourcesResult, PaginatedRequestParams, ReadResourceRequestParams,
+        ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, ResourceTemplate,
+        ServerCapabilities, ServerConfig,
+    },
+    service::RequestContext,
     tool, tool_handler, tool_router,
 };
 use serde_json::{Value, json};
 use strudel_core::{
     AnalysisRequest, DocQuery, DocumentationSource, FormatRequest, Formatter, IntegrationError,
-    LanguageAnalyzer, ParseRequest, SyntaxParser,
+    LanguageAnalyzer, ParseRequest, ResourceProvider, SyntaxParser,
 };
 use strudel_integrations::Limits;
 
@@ -21,6 +27,7 @@ pub struct StrudelServer {
     syntax: Arc<dyn SyntaxParser>,
     analyzer: Arc<dyn LanguageAnalyzer>,
     formatter: Arc<dyn Formatter>,
+    resources: Arc<dyn ResourceProvider>,
     limits: Limits,
 }
 
@@ -30,6 +37,7 @@ impl StrudelServer {
         syntax: Arc<dyn SyntaxParser>,
         analyzer: Arc<dyn LanguageAnalyzer>,
         formatter: Arc<dyn Formatter>,
+        resources: Arc<dyn ResourceProvider>,
         limits: Limits,
     ) -> Self {
         Self {
@@ -37,6 +45,7 @@ impl StrudelServer {
             syntax,
             analyzer,
             formatter,
+            resources,
             limits,
         }
     }
@@ -167,12 +176,78 @@ impl StrudelServer {
     }
 }
 
-#[tool_handler(
-    name = "strudel",
-    version = "0.1.0",
-    instructions = "Use strudel_lookup for reference data, strudel_inspect for structural source analysis, and the validate/diagnostics/explain/format tools for language work."
-)]
-impl ServerHandler for StrudelServer {}
+#[tool_handler]
+impl ServerHandler for StrudelServer {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(
+            ServerCapabilities::builder()
+                .enable_tools()
+                .enable_resources()
+                .build(),
+        )
+        .with_server_info(Implementation::new("strudel", "0.1.0"))
+        .with_instructions(
+            "Use strudel_lookup for reference data, strudel_inspect for structural source analysis, and the validate/diagnostics/explain/format tools for language work. Atlas reference data is also available through strudel://atlas resources.",
+        )
+    }
+
+    async fn list_resources(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListResourcesResult, McpError> {
+        let resources = self
+            .resources
+            .list()
+            .await
+            .into_iter()
+            .map(|descriptor| {
+                Resource::new(descriptor.uri, descriptor.name)
+                    .with_description(descriptor.description.unwrap_or_default())
+                    .with_mime_type(
+                        descriptor
+                            .mime_type
+                            .unwrap_or_else(|| "application/json".to_owned()),
+                    )
+            })
+            .collect();
+        Ok(ListResourcesResult::with_all_items(resources))
+    }
+
+    async fn read_resource(
+        &self,
+        request: ReadResourceRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ReadResourceResponse, McpError> {
+        match self.resources.read(&request.uri).await {
+            Ok(Some(body)) => Ok(ReadResourceResponse::Complete(ReadResourceResult::new(
+                vec![
+                    ResourceContents::text(body.text, &request.uri).with_mime_type(
+                        body.mime_type
+                            .unwrap_or_else(|| "application/json".to_owned()),
+                    ),
+                ],
+            ))),
+            Ok(None) => Err(McpError::resource_not_found(
+                "resource_not_found",
+                Some(json!({"uri": request.uri})),
+            )),
+            Err(error) => Err(McpError::internal_error(error.to_string(), None)),
+        }
+    }
+
+    async fn list_resource_templates(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListResourceTemplatesResult, McpError> {
+        Ok(ListResourceTemplatesResult::with_all_items(vec![
+            ResourceTemplate::new("strudel://atlas/entities/{id}", "atlas-entity")
+                .with_description("A canonical Atlas entity by ID or alias")
+                .with_mime_type("application/json"),
+        ]))
+    }
+}
 
 fn map_error(error: IntegrationError) -> Result<CallToolResult, McpError> {
     match error {
@@ -226,11 +301,13 @@ mod tests {
 
     fn server() -> StrudelServer {
         let limits = Limits::default();
+        let atlas = Arc::new(AtlasAdapter::new(limits.clone()).expect("load atlas"));
         StrudelServer::new(
-            Arc::new(AtlasAdapter::new(limits.clone()).expect("load atlas")),
+            atlas.clone(),
             Arc::new(TreeSitterParser::new(limits.clone())),
             Arc::new(UnavailableLanguageAnalyzer::new("test stub")),
             Arc::new(UnavailableFormatter::new("test stub")),
+            atlas,
             limits,
         )
     }

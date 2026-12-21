@@ -109,24 +109,26 @@ declared `EntityType` values. Forward compatibility is therefore limited.
 
 ## Data model on disk
 
-- `data/`: 91 entity files plus `manifest.json`, in 11 directories: packages
+- `data/`: at Phase 0 investigation, 91 entity files plus `manifest.json`, in 11
+  directories: packages
   (18), functions (14), methods (14), mini-notation (12), examples (20),
   concepts (8), synthesis (1), effects (1), samples (1), tonal (1), protocols (1).
   The manifest declares a `recipes` domain, but no such directory or data exists.
-- `sources/sources.json`: 14 `SourceRecord` entries with URLs, retrieval
+- `sources/sources.json`: 14 `SourceRecord` entries at Phase 0 (16 by Phase 4) with URLs, retrieval
   metadata, `license: "AGPL-3.0-or-later"`, and attribution. Several package
   records pin upstream versions (for example `@strudel/reference` 1.2.2 and
   `@strudel/core`/`@strudel/mini` 1.3.0).
 - `schemas/`: six JSON Schema 2020-12 contract files; no runtime validator
   dependency by design.
 - `generated/`: committed `dataset.json` (107,326 B), `dataset.compact.json`
-  (75,261 B), and `reference.md`. Both JSON arrays hold 91 entities in
-  canonical ID order. **`upstream_version` is dropped from all 18 package
+  (75,261 B), and `reference.md`. At investigation both JSON arrays held 91
+  entities in canonical ID order; the committed snapshot has since grown to
+  hundreds of entities, so integration tests are count-agnostic. **`upstream_version` is dropped from all 18 package
   records** because `PackageEntity` has no such field. `version_metadata` is
   `{}` in every raw record.
-- All 91 entities have `verification: "documentation_derived"`; none are
-  verified against source. 12 aliases, 80 relationship-bearing records, 40
-  with examples, 24 with parameters, 0 `parser_mappings`.
+- At investigation all 91 entities had `verification: "documentation_derived"`;
+  none were verified against source. Counts have grown upstream; tools always
+  surface `verification` rather than assuming it.
 
 ## Runtime loading — critical constraint
 
@@ -157,12 +159,12 @@ deployment dependency. Use the library.
 
 ## Tests and fixtures
 
-Integration tests cover loading (91 entities, aliases, relationships, filters),
+Integration tests cover loading (count-agnostic, aliases, relationships, filters),
 search ranking, full dataset validation, generated export, CLI behavior,
 performance (< 5 s load), schema files, and invalid model fixtures.
 `tests/fixtures/valid/*.json` (7 files) and `tests/fixtures/invalid/*.json`
 (13 files) are small, self-contained, and suitable as MCP tool-schema tests.
-The real dataset is a realistic 91-entity fixture.
+The real embedded dataset is the integration fixture; its size changes upstream.
 
 ## Risks and decisions required
 

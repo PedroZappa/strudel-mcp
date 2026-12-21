@@ -179,9 +179,8 @@ duplication of nested subtrees.
 
 ## Resources and prompts
 
-Resources are first-class but not part of milestone 1. Initial namespace,
-aligned with Atlas's actual data directories rather than the approximate list
-in AGENTS.md:
+Resources were implemented in Phase 4. The namespace is aligned with Atlas's
+actual data directories rather than the approximate list in AGENTS.md:
 
 ```text
 strudel://atlas/overview
@@ -199,7 +198,13 @@ strudel://atlas/protocols
 strudel://atlas/entities/{id}     (template)
 ```
 
-Reads should be targeted and bounded; no resource should dump the full dataset
-by default. Prompts (`explain_strudel_code`, `debug_strudel_pattern`, etc.) are
-Phase 5 and must instruct agents to call these tools rather than rely on
-pretrained knowledge.
+Reads are targeted and bounded: domain resources return compact summaries
+limited by `max_search_limit`, and the entity template returns one full record.
+`strudel://atlas/overview` exposes the dataset version, per-domain counts and
+the embedded source catalog with license/attribution. No resource dumps the
+full dataset by default.
+
+`strudel_find_examples` and `strudel_api_metadata` remain deferred; the
+resource surface does not replace those tools. Prompts
+(`explain_strudel_code`, `debug_strudel_pattern`, etc.) are Phase 5 and must
+instruct agents to call these tools rather than rely on pretrained knowledge.

@@ -1,6 +1,6 @@
 # Architecture and ecosystem investigation (Phase 0)
 
-Status: Phases 0–3 are complete and verified. This document owns architecture
+Status: Phases 0–4 are complete and verified. This document owns architecture
 detail; the living index of outstanding work is [`ROADMAP.md`](../../ROADMAP.md),
 with closed phase records in [`docs/archive/`](../archive/).
 

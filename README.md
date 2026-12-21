@@ -5,10 +5,10 @@ intelligence: documentation lookup, structural inspection, diagnostics and
 formatting. It reuses Strudel Atlas, tree-sitter-strudel, strudel-lsp-server
 and strudel-formatter rather than duplicating their behavior.
 
-Status: Phases 0–3 complete. The stdio server exposes six tools: lookup,
-inspect, validate, diagnostics, explain and format. Real npm-backed integration
-tests cover the LSP and formatter. An opt-in OpenCode compatibility wizard is
-available but is not part of the test gate.
+Status: Phases 0–4 complete. The stdio server exposes six tools and a bounded
+Atlas resource namespace. Real npm-backed integration tests cover the LSP and
+formatter. An opt-in OpenCode compatibility wizard is available but is not part
+of the test gate.
 
 ## Workspace
 

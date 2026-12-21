@@ -27,7 +27,7 @@ async fn main() -> Result<()> {
     let config = BackendConfig::default();
     config.validate().map_err(anyhow::Error::msg)?;
     let limits = config.limits.clone();
-    let docs = Arc::new(AtlasAdapter::new(limits.clone())?);
+    let atlas = Arc::new(AtlasAdapter::new(limits.clone())?);
     let syntax = Arc::new(TreeSitterParser::new(limits.clone()));
 
     let analyzer: Arc<dyn strudel_core::LanguageAnalyzer> = match &config.lsp_command {
@@ -54,7 +54,7 @@ async fn main() -> Result<()> {
         None => Arc::new(UnavailableFormatter::new("no node_runtime configured")),
     };
 
-    let server = StrudelServer::new(docs, syntax, analyzer, formatter, limits);
+    let server = StrudelServer::new(atlas.clone(), syntax, analyzer, formatter, atlas, limits);
     let service = server
         .serve(stdio())
         .await

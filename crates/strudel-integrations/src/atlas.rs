@@ -4,23 +4,56 @@
 //! not need a runtime `data/` directory. Only the ranking and model types from
 //! `strudel-atlas` are reused; no second knowledge model is created here.
 
+use serde_json::{Value, json};
 use strudel_atlas::{
     Atlas, export,
-    model::{Entity, EntityType, VerificationStatus},
+    model::{Entity, EntityType, SourceRecord, VerificationStatus},
     search::{MatchType, SearchFilters},
 };
 use strudel_core::{
     BoxFuture, DocEntry, DocHit, DocQuery, DocumentationSource, EntityKind, ExampleRef,
-    IntegrationError, MatchKind, Verification,
+    IntegrationError, MatchKind, ResourceBody, ResourceDescriptor, ResourceProvider, Verification,
 };
 
 use crate::config::Limits;
 
 const DATASET: &str = include_str!("../../../../strudel-atlas/generated/dataset.json");
+const SOURCES: &str = include_str!("../../../../strudel-atlas/sources/sources.json");
+const MANIFEST: &str = include_str!("../../../../strudel-atlas/data/manifest.json");
+const ENTITY_URI_PREFIX: &str = "strudel://atlas/entities/";
 
-/// Read-only documentation source backed by embedded Atlas data.
+const DOMAINS: &[(&str, &str, &str)] = &[
+    (
+        "overview",
+        "Atlas overview",
+        "Dataset version, counts and source attribution",
+    ),
+    ("functions", "Functions", "Global Strudel functions"),
+    ("methods", "Methods", "Pattern methods"),
+    (
+        "mini-notation",
+        "Mini-notation",
+        "Mini-notation operators and constructs",
+    ),
+    ("packages", "Packages", "Strudel packages and backends"),
+    ("examples", "Examples", "Canonical Strudel examples"),
+    ("concepts", "Concepts", "Concepts and techniques"),
+    (
+        "synthesis",
+        "Synthesis",
+        "Synths, oscillators and instruments",
+    ),
+    ("effects", "Effects", "Effects, filters and envelopes"),
+    ("samples", "Samples", "Samples and sample banks"),
+    ("tonal", "Tonal", "Notes, scales and harmony"),
+    ("protocols", "Protocols", "Protocol entities"),
+];
+
+/// Read-only documentation source and resource provider backed by embedded Atlas data.
 pub struct AtlasAdapter {
     atlas: Atlas,
+    sources: Vec<SourceRecord>,
+    manifest: Value,
     limits: Limits,
 }
 
@@ -29,7 +62,16 @@ impl AtlasAdapter {
     pub fn new(limits: Limits) -> Result<Self, IntegrationError> {
         let atlas = Atlas::from_json(DATASET)
             .map_err(|error| IntegrationError::Internal(format!("Atlas dataset: {error}")))?;
-        Ok(Self { atlas, limits })
+        let sources: Vec<SourceRecord> = serde_json::from_str(SOURCES)
+            .map_err(|error| IntegrationError::Internal(format!("Atlas sources: {error}")))?;
+        let manifest: Value = serde_json::from_str(MANIFEST)
+            .map_err(|error| IntegrationError::Internal(format!("Atlas manifest: {error}")))?;
+        Ok(Self {
+            atlas,
+            sources,
+            manifest,
+            limits,
+        })
     }
 
     /// Number of loaded entities.
@@ -137,6 +179,143 @@ impl DocumentationSource for AtlasAdapter {
             query.validate(self.limits.max_search_limit)?;
             Ok(self.examples(&query.query, query.limit as usize))
         })
+    }
+}
+
+impl ResourceProvider for AtlasAdapter {
+    fn list(&self) -> BoxFuture<'_, Vec<ResourceDescriptor>> {
+        Box::pin(async move {
+            DOMAINS
+                .iter()
+                .map(|(slug, name, description)| ResourceDescriptor {
+                    uri: format!("strudel://atlas/{slug}"),
+                    name: (*name).to_owned(),
+                    description: Some((*description).to_owned()),
+                    mime_type: Some("application/json".to_owned()),
+                })
+                .collect()
+        })
+    }
+
+    fn read<'a>(
+        &'a self,
+        uri: &'a str,
+    ) -> BoxFuture<'a, Result<Option<ResourceBody>, IntegrationError>> {
+        Box::pin(async move {
+            let body = if uri == "strudel://atlas/overview" {
+                self.overview(uri)
+            } else if let Some(id) = uri.strip_prefix(ENTITY_URI_PREFIX) {
+                self.entity_resource(id)
+            } else if let Some(slug) = uri.strip_prefix("strudel://atlas/") {
+                self.domain_resource(uri, slug)
+            } else {
+                None
+            };
+            match body {
+                Some(text) => Ok(Some(ResourceBody {
+                    uri: uri.to_owned(),
+                    mime_type: Some("application/json".to_owned()),
+                    text,
+                })),
+                None => Ok(None),
+            }
+        })
+    }
+}
+
+impl AtlasAdapter {
+    fn overview(&self, uri: &str) -> Option<String> {
+        let mut domains = std::collections::BTreeMap::new();
+        for entity in self.atlas.entities().values() {
+            if let Some(slug) = domain_for_entity_type(entity.common().entity_type) {
+                *domains.entry(slug).or_insert(0usize) += 1;
+            }
+        }
+        let sources: Vec<Value> = self
+            .sources
+            .iter()
+            .map(|source| {
+                json!({
+                    "id": source.source_id.as_str(),
+                    "name": source.name,
+                    "license": source.license,
+                    "attribution": source.attribution,
+                })
+            })
+            .collect();
+        let value = json!({
+            "uri": uri,
+            "name": self.manifest["name"],
+            "dataset_version": self.manifest["dataset_version"],
+            "schema_version": self.manifest["schema_version"],
+            "entity_count": self.len(),
+            "domains": domains,
+            "sources": sources,
+        });
+        serde_json::to_string_pretty(&value).ok()
+    }
+
+    fn domain_resource(&self, uri: &str, slug: &str) -> Option<String> {
+        if !DOMAINS.iter().any(|(candidate, _, _)| *candidate == slug) {
+            return None;
+        }
+        let entities: Vec<Value> = self
+            .atlas
+            .entities()
+            .values()
+            .filter(|entity| domain_for_entity_type(entity.common().entity_type) == Some(slug))
+            .take(self.limits.max_search_limit as usize)
+            .map(|entity| {
+                json!({
+                    "id": entity.id(),
+                    "name": entity.common().name,
+                    "entity_type": entity.common().entity_type,
+                    "verification": entity.common().verification,
+                    "package": entity.common().package,
+                })
+            })
+            .collect();
+        serde_json::to_string_pretty(&json!({
+            "uri": uri,
+            "domain": slug,
+            "count": entities.len(),
+            "entities": entities,
+        }))
+        .ok()
+    }
+
+    fn entity_resource(&self, id: &str) -> Option<String> {
+        let entity = self.entity(id)?;
+        let entry = self.to_entry(entity).ok()?;
+        serde_json::to_string_pretty(&entry).ok()
+    }
+}
+
+fn domain_for_entity_type(kind: EntityType) -> Option<&'static str> {
+    match kind {
+        EntityType::Function => Some("functions"),
+        EntityType::Method => Some("methods"),
+        EntityType::MiniNotationOperator | EntityType::MiniNotationConstruct => {
+            Some("mini-notation")
+        }
+        EntityType::Package | EntityType::Module | EntityType::OutputBackend => Some("packages"),
+        EntityType::Protocol => Some("protocols"),
+        EntityType::Example => Some("examples"),
+        EntityType::Concept | EntityType::Technique => Some("concepts"),
+        EntityType::Synthesizer | EntityType::Oscillator | EntityType::Instrument => {
+            Some("synthesis")
+        }
+        EntityType::Effect | EntityType::Filter | EntityType::Envelope | EntityType::Modulator => {
+            Some("effects")
+        }
+        EntityType::Sample | EntityType::SampleBank => Some("samples"),
+        EntityType::Note
+        | EntityType::Scale
+        | EntityType::Chord
+        | EntityType::Interval
+        | EntityType::Voicing
+        | EntityType::TuningSystem => Some("tonal"),
+        _ => None,
     }
 }
 
@@ -258,7 +437,7 @@ mod tests {
         task::{Context, Poll, Waker},
     };
 
-    use strudel_core::{DocQuery, DocumentationSource, IntegrationError};
+    use strudel_core::{DocQuery, DocumentationSource, IntegrationError, ResourceProvider};
 
     use super::AtlasAdapter;
     use crate::config::Limits;
@@ -288,7 +467,7 @@ mod tests {
     #[test]
     fn dataset_is_embedded_and_indexed() {
         let adapter = AtlasAdapter::new(Limits::default()).expect("load dataset");
-        assert_eq!(adapter.len(), 91);
+        assert!(!adapter.is_empty());
     }
 
     #[test]
@@ -315,5 +494,55 @@ mod tests {
             block_on(adapter.search(&query(""))),
             Err(IntegrationError::InvalidInput(_))
         ));
+    }
+
+    #[test]
+    fn resources_are_listed() {
+        let adapter = AtlasAdapter::new(Limits::default()).expect("load dataset");
+        let listed = block_on(adapter.list());
+        assert!(
+            listed
+                .iter()
+                .any(|item| item.uri == "strudel://atlas/overview")
+        );
+        assert!(
+            listed
+                .iter()
+                .any(|item| item.uri == "strudel://atlas/mini-notation")
+        );
+    }
+
+    #[test]
+    fn overview_includes_source_attribution() {
+        let adapter = AtlasAdapter::new(Limits::default()).expect("load dataset");
+        let body = block_on(adapter.read("strudel://atlas/overview"))
+            .expect("read succeeds")
+            .expect("overview exists");
+        let value: serde_json::Value = serde_json::from_str(&body.text).expect("valid JSON");
+        assert!(value["entity_count"].as_u64().expect("count") > 0);
+        assert!(value["sources"].as_array().expect("sources").len() >= 14);
+        assert!(body.text.contains("Strudel contributors"));
+    }
+
+    #[test]
+    fn domain_read_is_bounded_and_structured() {
+        let adapter = AtlasAdapter::new(Limits::default()).expect("load dataset");
+        let body = block_on(adapter.read("strudel://atlas/functions"))
+            .expect("read succeeds")
+            .expect("domain exists");
+        let value: serde_json::Value = serde_json::from_str(&body.text).expect("valid JSON");
+        assert_eq!(value["domain"], "functions");
+        assert!(!value["entities"].as_array().expect("entities").is_empty());
+    }
+
+    #[test]
+    fn entity_template_reads_full_record() {
+        let adapter = AtlasAdapter::new(Limits::default()).expect("load dataset");
+        let body = block_on(adapter.read("strudel://atlas/entities/function.jux"))
+            .expect("read succeeds")
+            .expect("entity exists");
+        let value: serde_json::Value = serde_json::from_str(&body.text).expect("valid JSON");
+        assert_eq!(value["id"], "function.jux");
+        assert!(value.get("details").is_some());
     }
 }

@@ -19,9 +19,10 @@ active body.
 - [`docs/archive/ROADMAP-2026-12-21.md`](docs/archive/ROADMAP-2026-12-21.md),
   [`docs/archive/PHASE-1-2026-12-21.md`](docs/archive/PHASE-1-2026-12-21.md) and
   [`docs/archive/PHASE-2-2026-12-21.md`](docs/archive/PHASE-2-2026-12-21.md),
-  [`docs/archive/PHASE-3-2026-12-21.md`](docs/archive/PHASE-3-2026-12-21.md) and
+  [`docs/archive/PHASE-3-2026-12-21.md`](docs/archive/PHASE-3-2026-12-21.md),
+  [`docs/archive/PHASE-4-2026-12-21.md`](docs/archive/PHASE-4-2026-12-21.md) and
   [`docs/archive/R-08-2026-12-21.md`](docs/archive/R-08-2026-12-21.md) hold the
-  completed Phase 0–3 and wizard records. Nothing in them is reopened here.
+  completed Phase 0–4 and wizard records. Nothing in them is reopened here.
 
 ## Status and priorities
 
@@ -39,19 +40,18 @@ active body.
 
 ## Current position
 
-Phases 0–3 are closed. The stdio server exposes six tools; Atlas, tree-sitter,
-the pinned LSP and the pinned formatter are all exercised by real integration
-tests. No active implementation item remains.
+Phases 0–4 are closed. The stdio server exposes six tools and a bounded Atlas
+resource namespace; Atlas, tree-sitter, the pinned LSP and the pinned formatter
+are all exercised by real integration tests. No active implementation item
+remains.
 
 ## Active work
 
-No active implementation items. Phase 4 and Phase 5 are proposed below; Phase 6
-is blocked on release decisions.
+No active implementation items. Phase 5 is proposed below; Phase 6 is blocked
+on release decisions.
 
 ## Blocked / awaiting operator
 
-- [ ] **R-04 — Phase 4: Atlas resources (P1).** Proposed; source attribution is
-  resolved upstream. Owner of detail: `docs/protocol/tools.md`.
 - [ ] **R-05 — Phase 6: distribution (P0 for release).** Blocked on D-03's
   release choice (publish Atlas or vendor it), D-04 legal review, and AGPL
   notices/source availability in this repository. Owner of detail:
@@ -80,6 +80,7 @@ owning documents so a future decision does not rediscover it.
 | R-02 / Phase 2 — Minimal MCP server | 2026-12-21 | [`docs/archive/PHASE-2-2026-12-21.md`](docs/archive/PHASE-2-2026-12-21.md) |
 | R-08 — OpenCode compatibility wizard | 2026-12-21 | [`docs/archive/R-08-2026-12-21.md`](docs/archive/R-08-2026-12-21.md) |
 | R-03 / Phase 3 — Language intelligence | 2026-12-21 | [`docs/archive/PHASE-3-2026-12-21.md`](docs/archive/PHASE-3-2026-12-21.md) |
+| R-04 / Phase 4 — Atlas resources | 2026-12-21 | [`docs/archive/PHASE-4-2026-12-21.md`](docs/archive/PHASE-4-2026-12-21.md) |
 
 ## Guiding constraints
 
