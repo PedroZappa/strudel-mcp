@@ -50,9 +50,11 @@ model, integration adapters, a thin Node adapter for the formatter, a thin
 lookup adapter over embedded Atlas JSON, any ID/alias index that `Atlas` cannot
 provide without a data root, and tests.
 
-What does **not** exist and should not be invented: an embedded-dataset API in
-Atlas, a headless JSON command for mini-notation AST, a formatter CLI, a root
-library export in the LSP package, or a published Atlas crate.
+Atlas now provides an embedded-dataset API behind its `embedded-data` feature;
+the adapter uses it instead of compile-time paths into a sibling checkout.
+What does **not** exist and should not be invented: a headless JSON command for
+mini-notation AST, a formatter CLI, a root library export in the LSP package,
+or a published Atlas crate.
 
 ## 4. Architectural decisions
 

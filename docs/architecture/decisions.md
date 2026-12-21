@@ -198,6 +198,11 @@ path dependency and no independent release build is claimed.
 available, replace the path dependency with a pinned registry version and verify
 a clean-checkout build.
 
+**Addendum (2026-12-21).** Atlas exposes its committed dataset, sources and
+manifest through the `embedded-data` feature, and the adapter now uses that API.
+This removes all `include_str!` paths into a sibling checkout. The path
+dependency and the need for a published Atlas release remain unchanged.
+
 ## D-10 — AGPL release compliance
 
 **Context.** The distributed binary links AGPL-3.0-only Atlas and tree-sitter

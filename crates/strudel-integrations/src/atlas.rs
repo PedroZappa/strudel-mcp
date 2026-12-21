@@ -6,7 +6,9 @@
 
 use serde_json::{Value, json};
 use strudel_atlas::{
-    Atlas, export,
+    Atlas,
+    embedded::{DATASET_JSON, MANIFEST_JSON, SOURCES_JSON},
+    export,
     model::{Entity, EntityType, SourceRecord, VerificationStatus},
     search::{MatchType, SearchFilters},
 };
@@ -17,9 +19,9 @@ use strudel_core::{
 
 use crate::config::Limits;
 
-const DATASET: &str = include_str!("../../../../strudel-atlas/generated/dataset.json");
-const SOURCES: &str = include_str!("../../../../strudel-atlas/sources/sources.json");
-const MANIFEST: &str = include_str!("../../../../strudel-atlas/data/manifest.json");
+const DATASET: &str = DATASET_JSON;
+const SOURCES: &str = SOURCES_JSON;
+const MANIFEST: &str = MANIFEST_JSON;
 const ENTITY_URI_PREFIX: &str = "strudel://atlas/entities/";
 
 const DOMAINS: &[(&str, &str, &str)] = &[

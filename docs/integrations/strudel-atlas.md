@@ -136,18 +136,19 @@ declared `EntityType` values. Forward compatibility is therefore limited.
 `data/` and `sources/`. Upstream later added `Atlas::from_entities` and
 `Atlas::from_json`, explicitly for consumers that embed a generated dataset.
 
-The Phase 2 adapter uses `include_str!` on the committed
-`generated/dataset.json` and passes it to `Atlas::from_json`. This reuses
-Atlas's own ID, alias, relationship and search indexes instead of maintaining a
-parallel one here. It distributes a copy of a generated artifact, which is why
-the artifact must stay generated and version-recorded.
+The Phase 2 adapter enables Atlas's `embedded-data` feature and reads
+`embedded::DATASET_JSON`, `embedded::SOURCES_JSON` and `embedded::MANIFEST_JSON`.
+Those constants are compiled inside the Atlas crate, so this repository no
+longer uses `include_str!` paths into a sibling checkout. The adapter passes
+the dataset to `Atlas::from_json`, reusing Atlas's own ID, alias, relationship
+and search indexes instead of maintaining a parallel one. It still distributes
+a copy of a generated artifact, which is why the artifact must stay generated
+and version-recorded.
 
-Atlas's own docs confirm embedded/package loading is deferred pending a
-concrete distribution requirement, and its `docs/integrations.md` names
-`generated/dataset.json` as the consumption contract for offline consumers
-such as Neovim and LSP. Atlas §17.3 says MCP support should expose Atlas
-queries rather than duplicate the model, and must not make the core library
-depend on MCP.
+Atlas's `docs/integrations.md` names `generated/dataset.json` as the
+consumption contract for offline consumers such as Neovim and LSP. Atlas §17.3
+says MCP support should expose Atlas queries rather than duplicate the model,
+and must not make the core library depend on MCP.
 
 ## CLI
 
