@@ -1,0 +1,198 @@
+# Integration investigation: strudel-atlas
+
+Status: Phase 0 read-only investigation, rechecked 2026-12-21 after a license
+was added. No files outside this repository were modified; no builds or tests
+were run. Findings come from the local checkout at `../strudel-atlas`, its
+committed data/schemas/docs, and read-only JSON analysis.
+
+**Recheck result:** commit `91075fa` adds a `LICENSE` file, a `license` field in
+`Cargo.toml`, and a README license section. The project is now explicitly
+**AGPL-3.0-only**. See "License status" below.
+
+## Identity and distribution
+
+| Property | Value |
+|---|---|
+| Local directory | `../strudel-atlas` |
+| Rust crate name | `strudel-atlas` (`strudel_atlas`), version `0.1.0` |
+| Edition | 2024 |
+| Published on crates.io | Still unverified and likely absent: `cargo search strudel-atlas` returns no listing, and the crates.io API responded 403 from this environment |
+| Workspace | Standalone crate; no parent workspace |
+| License | **AGPL-3.0-only** since commit `91075fa` (LICENSE, `license` field, README) |
+| Binaries | `atlas` from `src/main.rs` (clap) |
+| Dependencies | `serde`, `serde_json`, `thiserror`, `clap`, `clap_complete` |
+
+`clap` and `clap_complete` are ordinary `[dependencies]`, so a library consumer
+also resolves them (including `syn 3.0.10`). There is no feature gate to avoid
+this; ask Atlas maintainers to move CLI dependencies behind a feature only if
+this becomes a concrete cost.
+
+## License status (rechecked 2026-12-21)
+
+- Commit `91075fa` ("chore: add AGPL-3.0 license and README") adds a 35,195-byte
+  `LICENSE` containing the full GNU AGPL v3 text, a copyright line
+  "Copyright (c) 2026-present Zedro", `license = "AGPL-3.0-only"` in
+  `Cargo.toml`, and a README "License" section.
+- Commit `0967b9f` ("chore: populate source catalog and format code") adds the
+  formatting changes and replaces the single null-valued source record with
+  14 records. The branch is now in sync with `origin/main` and the working tree
+  is clean.
+- `sources/sources.json` now records official Strudel reference, mini-notation,
+  package, documentation, REPL, sounds, synths, workshop and recipes sources,
+  plus upstream repository/krill/package-manifest records. Every record has
+  `license: "AGPL-3.0-or-later"` and non-null attribution (for example
+  "Generated from Strudel JSDoc; Strudel contributors"). Upstream's
+  `or-later` terms are compatible with this project's AGPL-3.0-only choice.
+
+The license grants redistribution under AGPL-3.0-only terms, which means any
+derivative work embedding Atlas code or its dataset must itself comply with
+AGPL (source availability, license notices, attribution). That is a project
+licensing decision, not an automatic approval of a release.
+
+## Public Rust API
+
+Crate root re-exports `Atlas`, `AtlasError`, `SearchFilters`, `SearchResult`,
+and modules `atlas`, `export`, `ingestion`, `maintenance`, `model`, `search`.
+
+### `Atlas` — runtime directory-backed dataset
+
+`Atlas::open(root)` reads `<root>/data/manifest.json`,
+`<root>/sources/sources.json`, and every `*.json` under `<root>/data/`, then
+builds alias and domain indexes. There is **no** public constructor from
+entities or JSON. Convenience methods include:
+
+- Identity: `get`, `find_by_id`, `resolve_alias`, `alias_targets`, `aliases`
+- Listing/filtering: `entities`, `sources`, `manifest`, `by_package`,
+  `by_category`, `by_tag`, `by_type`, `by_verification`, `by_domain`,
+  `by_version`, `find_by_name`
+- Search: `prefix_search`, `fuzzy_search` (Levenshtein ≤ 2), `search`
+- Relationships: `relationships`, `related`
+
+`AtlasError` is `DatasetNotFound | Io | Json | InvalidManifest`. Loader
+weaknesses: duplicate IDs are silently overwritten, and any unsupported entity
+type aborts the whole load.
+
+### `search` — reusable ranking engine
+
+```rust
+pub fn search_entities<'a>(
+    entities: impl Iterator<Item = &'a Entity>,
+    query: &str,
+    filters: &SearchFilters,
+    limit: usize,
+) -> Vec<SearchResult>
+```
+
+This works without an `Atlas`, which is important for an embedded-dataset
+consumer. `SearchFilters` supports `entity_type`, `category`, `package`, `tag`,
+and `verification`. Ranking is deterministic: exact ID, exact name, mini
+symbol, exact alias, prefix, fuzzy, category, package, description, example.
+`SearchResult` is **not** `Serialize`, so MCP responses must map it into a
+domain type.
+
+### Other modules
+
+- `export::{full_json, compact_json, entity_json, markdown}` — return `String`;
+  serialization failures are swallowed to `"[]"` / `""`.
+- `ingestion::{load_candidates, normalize_entity, detect_duplicates, fetch_url}`.
+  **`fetch_url` shells out to `curl`; never expose it from an MCP tool.**
+- `maintenance::{compare_datasets, render_report, EntityChange, ChangeReport}`;
+  `Modified` is currently never produced.
+- `model` re-exports `Entity`, `EntityCommon`, `EntityId`, `EntityType`,
+  `VerificationStatus`, `RelationshipRef`, `Parameter`, `Example`,
+  `MiniNotationEntity`, `SourceRecord`, version types, and domain structs.
+
+`Entity` is a 9-variant union (`Function`, `Method`, `MiniNotationOperator`,
+`MiniNotationConstruct`, `Package`, `Audio`, `MusicTheory`, `Concept`,
+`Example`). Its custom deserializer rejects `recipe` and about 18 other
+declared `EntityType` values. Forward compatibility is therefore limited.
+
+## Data model on disk
+
+- `data/`: 91 entity files plus `manifest.json`, in 11 directories: packages
+  (18), functions (14), methods (14), mini-notation (12), examples (20),
+  concepts (8), synthesis (1), effects (1), samples (1), tonal (1), protocols (1).
+  The manifest declares a `recipes` domain, but no such directory or data exists.
+- `sources/sources.json`: 14 `SourceRecord` entries with URLs, retrieval
+  metadata, `license: "AGPL-3.0-or-later"`, and attribution. Several package
+  records pin upstream versions (for example `@strudel/reference` 1.2.2 and
+  `@strudel/core`/`@strudel/mini` 1.3.0).
+- `schemas/`: six JSON Schema 2020-12 contract files; no runtime validator
+  dependency by design.
+- `generated/`: committed `dataset.json` (107,326 B), `dataset.compact.json`
+  (75,261 B), and `reference.md`. Both JSON arrays hold 91 entities in
+  canonical ID order. **`upstream_version` is dropped from all 18 package
+  records** because `PackageEntity` has no such field. `version_metadata` is
+  `{}` in every raw record.
+- All 91 entities have `verification: "documentation_derived"`; none are
+  verified against source. 12 aliases, 80 relationship-bearing records, 40
+  with examples, 24 with parameters, 0 `parser_mappings`.
+
+## Runtime loading — critical constraint
+
+There is **no embedding**: no `include_str!`, no `include_dir!`, no build
+script, no generated Rust constants. `Atlas::open` uses `std::fs` exclusively.
+A binary that uses `Atlas` needs a runtime data root containing `data/` and
+`sources/`.
+
+The standalone alternative is to embed the committed
+`generated/dataset.json`, deserialize into `Vec<Entity>`, and use
+`search::search_entities` plus a thin MCP-side index adapter for ID/alias/
+relationship lookups. This is strongly inferred from `export::full_json` and
+tests, but was not compiled here. It reuses the authoritative data and ranking
+without duplicating the knowledge model; it does mean distributing a copy of a
+generated artifact.
+
+Atlas's own docs confirm embedded/package loading is deferred pending a
+concrete distribution requirement, and its `docs/integrations.md` names
+`generated/dataset.json` as the consumption contract for offline consumers
+such as Neovim and LSP. Atlas §17.3 says MCP support should expose Atlas
+queries rather than duplicate the model, and must not make the core library
+depend on MCP.
+
+## CLI
+
+`atlas` supports `search`, `info`, `mini`, `package`, `related`, `examples`,
+`validate`, `export`, `dataset info|stats`, `candidates list`, and
+`completions`. Do **not** shell out from MCP: `--type` is parsed but ignored,
+`SearchResult` JSON is hand-built, and the binary location would become a
+deployment dependency. Use the library.
+
+## Tests and fixtures
+
+Integration tests cover loading (91 entities, aliases, relationships, filters),
+search ranking, full dataset validation, generated export, CLI behavior,
+performance (< 5 s load), schema files, and invalid model fixtures.
+`tests/fixtures/valid/*.json` (7 files) and `tests/fixtures/invalid/*.json`
+(13 files) are small, self-contained, and suitable as MCP tool-schema tests.
+The real dataset is a realistic 91-entity fixture.
+
+## Risks and decisions required
+
+1. **License resolved, obligations remain.** Atlas is AGPL-3.0-only and its
+   sources are AGPL-3.0-or-later with attribution, so redistribution is
+   permitted under AGPL terms. This project must comply with AGPL-3.0-only and
+   preserve notices/attribution.
+2. **No embedded-dataset API.** The owner chose embedded generated JSON; a thin
+   adapter is still needed for ID/alias/relationship lookups.
+3. **Not published and license commit not pushed.** A `path` dependency needs
+   the sibling checkout at build time; a git dependency on the remote would not
+   see commit `91075fa`. A crates.io release or vendoring is needed for
+   independent distribution.
+4. **Generated JSON loses `upstream_version`** on 18 package records; use the
+   raw `data/` tree if that field is required.
+5. **Forward compatibility.** Declared `EntityType` values not in the `Entity`
+   union will abort loads.
+6. **Provenance.** All content is `documentation_derived`; MCP tools must expose
+   `verification` so agents do not over-trust it.
+7. **Do not advertise recipe resources** — the domain has no data.
+
+## Recommendation
+
+Use `strudel-atlas` as the authoritative documentation source through its
+library types and `search_entities`, not through the CLI. Depend on the local
+checkout by path, embed the committed `generated/dataset.json`, and add a small
+adapter for ID/alias/relationship lookup; do not create a second knowledge
+model. Treat the JSON as a generated artifact with a recorded source version
+(`0.1.0`). Preserve AGPL notices, source attribution, and source availability.
+Before release, decide publication vs vendoring for Atlas.

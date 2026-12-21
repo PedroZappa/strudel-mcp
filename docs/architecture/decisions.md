@@ -1,0 +1,188 @@
+# Architectural decision log
+
+Status: the owner answered D-01 through D-04 and D-07 through D-08 on
+2026-12-21. D-05 and D-06 are working assumptions pending objection. Records
+follow context → options → decision → consequences. Decisions authorize design;
+they do not authorize implementation.
+
+## D-01 — Atlas licensing and redistribution
+
+**Context.** `strudel-atlas` 0.1.0 has no `LICENSE` file, no `license` field in
+`Cargo.toml`, no copyright header, and a single source record with `license:
+null`. All 91 entities are `documentation_derived`. Embedding or shipping
+`generated/dataset.json` in a released MCP binary redistributes that content.
+
+**Options.**
+1. Ask the Atlas owner to add an explicit license and attribution, then embed.
+2. Avoid redistribution: require a runtime data root supplied by the user.
+3. Treat local development as distinct from distribution and defer the
+   question until Phase 6.
+
+**Decision (owner, 2026-12-21).** Option 1: ask the Atlas owner first.
+
+**Recheck (2026-12-21).** Commit `91075fa` adds `LICENSE` (full AGPL v3,
+copyright 2026-present Zedro), `license = "AGPL-3.0-only"` in `Cargo.toml`, and
+a README license section. The missing-license blocker is resolved. Redistribution
+and embedding are permitted under AGPL-3.0-only; compliance (license notices,
+source availability, attribution) is now required of any derivative work.
+Commit `0967b9f` subsequently populated the source catalog and pushed both
+commits; `main` is in sync with `origin/main`.
+
+**Consequences.** Embedding is legally possible subject to AGPL compliance.
+D-07 settled this project's license as AGPL-3.0-only; D-08 confirmed source-level
+attribution.
+
+## D-02 — Atlas dataset access mode
+
+**Context.** `Atlas::open(root)` needs `data/` and `sources/` at runtime; there
+is no embedded dataset API. Committed `generated/dataset.json` is standalone
+but loses `upstream_version` on 18 package records and cannot use `Atlas`'s
+convenience methods.
+
+**Options.**
+1. Embed generated JSON, deserialize to `Vec<Entity>`, use
+   `search_entities`, add a thin ID/alias/relationship adapter.
+2. Use `Atlas::open` with a configured data root, accepting a sidecar data
+   directory.
+3. Support both, selected by configuration.
+
+**Decision (owner, 2026-12-21).** Option 1: embed the generated JSON, conditional
+on D-01. Option 2 may remain a fallback when raw fields or the full API are
+needed. Keep the artifact generated, never hand-edited, and record its source
+version.
+
+**Consequences.** Needs a small indexing adapter here (IDs, aliases,
+relationships) but no duplicated knowledge model. Implementation can proceed
+locally; distribution still depends on D-03.
+
+## D-03 — Atlas dependency source and distribution
+
+**Context.** `strudel-atlas` is not published on crates.io and has no
+publication metadata. A path dependency requires the sibling checkout at build
+time, which breaks independent distribution.
+
+**Options.**
+1. Keep a path dependency for development, then ask the owner to publish or
+   add a vendored copy before release.
+2. Vendor the crate source into this repository (requires D-01 resolution).
+3. Depend on a git revision (requires network at build time).
+
+**Decision (owner, 2026-12-21, reopened).** Use a **path dependency** to
+`../strudel-atlas` for development. Publication or vendoring must be decided
+before release. A git dependency is not chosen. The license and source-catalog
+commits (`91075fa`, `0967b9f`) are on `origin/main` and the working tree is
+clean, so the local checkout is a stable build input.
+
+**Consequences.** `strudel_lookup` returns to milestone 1. Independent
+distribution remains blocked until publication or vendoring is chosen.
+
+## D-04 — AGPL-3.0-only posture
+
+**Context.** `tree-sitter-strudel` 2.1.1 (linked into the Rust binary),
+`strudel-lsp-server`, and `strudel-formatter` are AGPL-3.0-only. Earlier
+`tree-sitter-strudel` 1.1.x releases were MIT but lack the current mini CST.
+Spawning a separate process over stdio is commonly treated differently from
+linking, but embedding or redistributing upstream code or generated snapshots
+may create distribution obligations. This is an engineering risk assessment,
+not legal advice.
+
+**Options.**
+1. Accept AGPL-3.0-only for the whole MCP project; use all four components.
+2. Keep AGPL components at arm's length where possible: LSP and formatter as
+   subprocesses, but tree-sitter still linked for structural parsing.
+3. Avoid linking AGPL code: drop tree-sitter parsing and rely only on LSP
+   projections; accept a weaker `strudel_inspect` and no raw CST.
+4. Request a different license or a maintained MIT-compatible grammar line
+   from the parser owner.
+
+**Decision (owner, 2026-12-21).** Option 2: link the parser and keep the LSP and
+formatter at arm's length as subprocesses. Legal review is required before
+release, and the project's own license remains to be chosen. Option 4 may be
+explored but does not unblock local work.
+
+**Consequences.** Structural inspection can be implemented now. AGPL questions
+remain for release, especially for the linked parser and any embedded generated
+snapshots. Option 3 was rejected because it materially weakens inspection.
+
+## D-05 — MCP SDK feature set and chrono
+
+**Context.** `rmcp` 3.16.0's default features include `chrono`; the SDK README
+cites RUSTSEC-2026-0543 and recommends disabling it. `chrono` is not needed for
+this server's tool set.
+
+**Options.**
+1. `default-features = false`, features `["base64", "macros", "server", "transport-io"]`.
+2. Use defaults and track the advisory.
+
+**Working assumption (not explicitly confirmed).** Option 1. Pin the lockfile
+and review upgrades. Object if this should be revisited.
+
+**Consequences.** `Annotations::for_resource` and `with_timestamp` are
+unavailable; they are not required by the planned resources.
+
+## D-06 — Node runtime dependency
+
+**Context.** The LSP requires Node 24 or 26; the formatter requires Node ≥18.
+Neither is needed for milestone 1's tree-sitter-only tool.
+
+**Options.**
+1. Rust-only milestone 1; introduce Node only with LSP/formatter tools.
+2. Require Node from the start and implement all tools early.
+
+**Working assumption (not explicitly confirmed).** Option 1. Each Node-backed
+tool must return a clear `BackendUnavailable` error when Node is absent.
+
+**Consequences.** `strudel_validate` is syntax-only until Phase 3;
+`strudel_format` is unavailable until the bridge exists.
+
+## D-07 — License of strudel-mcp itself
+
+**Context.** After Atlas added AGPL-3.0-only, every component this server links
+or embeds is AGPL-3.0-only: Atlas, tree-sitter-strudel, LSP, and formatter.
+A distributed binary containing Atlas code and the linked parser is very likely
+a derivative work requiring AGPL-3.0-or-later compatibility. The global
+engineering standard forbids selecting or changing a project license without
+explicit owner approval.
+
+**Options.**
+1. License `strudel-mcp` AGPL-3.0-only and include required notices.
+2. Pause release work for external legal review before choosing.
+3. Restructure to avoid linked AGPL code (would remove tree-sitter parsing and
+   the Atlas library, materially reducing functionality).
+
+**Decision (owner, 2026-12-21).** Option 1: license `strudel-mcp`
+**AGPL-3.0-only**. Preserve upstream notices, include the full license text,
+and provide source as AGPL requires for distributed binaries.
+
+**Consequences.** No permissive-license path is available while AGPL code is
+linked. Release builds must carry the correct `LICENSE`, crate metadata, and
+attribution.
+
+## D-08 — Atlas source-level provenance
+
+**Context.** At Phase 0 start, `sources/sources.json` had a single
+`official.reference` record with `license: null` and `attribution: null`.
+Atlas's own `docs/provenance.md` requires license and attribution checks before
+redistributing imported documentation or examples.
+
+**Resolution (2026-12-21).** Commit `0967b9f` populates `sources/sources.json`
+with 14 records covering official Strudel documentation, repository, krill
+grammar and pinned package manifests. Every record has
+`license: "AGPL-3.0-or-later"` and attribution. No owner request is outstanding.
+
+**Consequences.** Preserve source attribution alongside the AGPL notices. Tool
+output must continue to surface `verification` (`documentation_derived` for all
+current entities) so agents do not over-trust the content.
+
+## Decision status
+
+| ID | Affects phase | Status |
+|---|---|---|
+| D-01 | 2, 4, 6 | Resolved: Atlas is AGPL-3.0-only; redistributable under AGPL terms |
+| D-02 | 1, 2, 4 | Decided: embed generated JSON |
+| D-03 | 1, 6 | Decided: path dependency for development; publish/vendor before release |
+| D-04 | 2, 3, 6 | Decided: link parser + subprocesses; legal review before release |
+| D-05 | 1 | Working assumption; object if disputed |
+| D-06 | 2, 3 | Working assumption; object if disputed |
+| D-07 | 6 | Decided: strudel-mcp is AGPL-3.0-only |
+| D-08 | 6 | Resolved upstream: 14 sources with AGPL-3.0-or-later and attribution |
