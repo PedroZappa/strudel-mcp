@@ -177,6 +177,49 @@ grammar and pinned package manifests. Every record has
 output must continue to surface `verification` (`documentation_derived` for all
 current entities) so agents do not over-trust the content.
 
+## D-09 — Atlas dependency form for release
+
+**Context.** D-03 settled the development path dependency but explicitly left
+the release form open. Atlas is still unpublished; its working tree is actively
+changing upstream.
+
+**Options.** Publish Atlas to crates.io and pin a version; vendor a pinned
+snapshot with notices; pin a git revision; or require the monorepo checkout.
+
+**Recommendation.** Publish Atlas to crates.io, then pin the released version.
+If the owner declines a release, vendor a pinned snapshot with attribution.
+
+**Decision (owner, 2026-12-21).** Publish Atlas to crates.io and pin a released
+version for the MCP release. This requires an owner action in the Atlas project;
+this server cannot publish it. Until that release exists, development keeps the
+path dependency and no independent release build is claimed.
+
+**Consequences.** Phase 6 packaging waits on the Atlas crates.io release. Once
+available, replace the path dependency with a pinned registry version and verify
+a clean-checkout build.
+
+## D-10 — AGPL release compliance
+
+**Context.** The distributed binary links AGPL-3.0-only Atlas and tree-sitter
+code and ships AGPL npm backends. `LICENSE` and source attribution are present,
+but a release must state how corresponding source is offered and preserve
+upstream notices.
+
+**Options.** Use the public repository as the source offer; ship a source
+archive with each release; obtain a legal review before publishing.
+
+**Recommendation.** Use the public repository as the source offer, document it
+in release notes, include upstream notices, and obtain legal review before
+publishing.
+
+**Decision (owner, 2026-12-21).** Use the public repository as the source offer.
+Release notes must state the repository URL, retain `LICENSE` and upstream
+attribution, and record that a legal review is still required before
+publication.
+
+**Consequences.** No source archive is needed for the first release. Legal review
+remains a release gate, not a development blocker.
+
 ## Decision status
 
 | ID | Affects phase | Status |
@@ -188,4 +231,6 @@ current entities) so agents do not over-trust the content.
 | D-05 | 1 | Working assumption; object if disputed |
 | D-06 | 2, 3 | Implemented: npm install approved; graceful fallback when missing |
 | D-07 | 6 | Decided: strudel-mcp is AGPL-3.0-only |
-| D-08 | 6 | Resolved upstream: 14 sources with AGPL-3.0-or-later and attribution |
+| D-08 | 6 | Resolved upstream: source catalog has AGPL-3.0-or-later and attribution |
+| D-09 | 6 | Decided: publish Atlas to crates.io and pin; waiting on owner release |
+| D-10 | 6 | Decided: public repository as source offer; legal review still required |

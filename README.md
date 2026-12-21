@@ -21,11 +21,19 @@ available but is not part of the test gate.
 ## Development
 
 ```sh
-cargo fmt -p strudel-core -p strudel-integrations -p strudel-mcp -- --check
-cargo check --workspace --all-targets --locked
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
+make help
+make check
+make build-release
 ```
+
+`make check` runs the package-scoped format check, workspace check, Clippy with
+warnings denied, and all tests. `make package` stages a distributable directory
+under `dist/`. Backend locations can be overridden with `STRUDEL_MCP_LSP_COMMAND`,
+`STRUDEL_MCP_NODE_RUNTIME`, `STRUDEL_MCP_FORMATTER_BRIDGE` and
+`STRUDEL_MCP_ATLAS_DATA_ROOT`.
+
+See `docs/development/release.md` for the Phase 6 release plan and its open
+decisions.
 
 The authoritative specification is [`AGENTS.md`](AGENTS.md); outstanding work
 is in [`ROADMAP.md`](ROADMAP.md); architecture and decisions are under

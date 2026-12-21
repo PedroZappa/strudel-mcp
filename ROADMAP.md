@@ -16,6 +16,8 @@ active body.
   resource namespace.
 - [`docs/development/testing.md`](docs/development/testing.md) owns test layers,
   fixtures and the local gate.
+- [`docs/development/release.md`](docs/development/release.md) owns the Phase 6
+  release plan and its open decisions.
 - [`docs/archive/ROADMAP-2026-12-21.md`](docs/archive/ROADMAP-2026-12-21.md),
   [`docs/archive/PHASE-1-2026-12-21.md`](docs/archive/PHASE-1-2026-12-21.md) and
   [`docs/archive/PHASE-2-2026-12-21.md`](docs/archive/PHASE-2-2026-12-21.md),

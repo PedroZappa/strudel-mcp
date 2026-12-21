@@ -10,11 +10,6 @@ use strudel_mcp::server::StrudelServer;
 use tracing::warn;
 use tracing_subscriber::EnvFilter;
 
-const FORMATTER_BRIDGE: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../strudel-integrations/resources/formatter_bridge.js"
-);
-
 #[tokio::main]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt()
@@ -24,7 +19,7 @@ async fn main() -> Result<()> {
         )
         .init();
 
-    let config = BackendConfig::default();
+    let config = BackendConfig::from_env();
     config.validate().map_err(anyhow::Error::msg)?;
     let limits = config.limits.clone();
     let atlas = Arc::new(AtlasAdapter::new(limits.clone())?);
@@ -43,16 +38,21 @@ async fn main() -> Result<()> {
         )),
     };
 
-    let formatter: Arc<dyn strudel_core::Formatter> = match &config.node_runtime {
-        Some(runtime) => match FormatterAdapter::new(runtime, FORMATTER_BRIDGE.as_ref()).await {
-            Ok(adapter) => Arc::new(adapter),
-            Err(error) => {
-                warn!("formatter backend unavailable: {error}");
-                Arc::new(UnavailableFormatter::new(error.to_string()))
+    let formatter: Arc<dyn strudel_core::Formatter> =
+        match (&config.node_runtime, &config.formatter_bridge) {
+            (Some(runtime), Some(bridge)) => {
+                match FormatterAdapter::new(runtime, bridge.as_path()).await {
+                    Ok(adapter) => Arc::new(adapter),
+                    Err(error) => {
+                        warn!("formatter backend unavailable: {error}");
+                        Arc::new(UnavailableFormatter::new(error.to_string()))
+                    }
+                }
             }
-        },
-        None => Arc::new(UnavailableFormatter::new("no node_runtime configured")),
-    };
+            _ => Arc::new(UnavailableFormatter::new(
+                "node_runtime or formatter_bridge not configured",
+            )),
+        };
 
     let server = StrudelServer::new(atlas.clone(), syntax, analyzer, formatter, atlas, limits);
     let service = server

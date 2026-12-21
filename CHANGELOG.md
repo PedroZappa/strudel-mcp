@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format follows
 Keep a Changelog; the project is licensed AGPL-3.0-only.
 
+### Planning
+
+- `Makefile` canonical gate (`make check`, `make build-release`, `make package`,
+  `make verify`), a release-notes template, and the Phase 6 release plan.
+- `STRUDEL_MCP_*` environment overrides for LSP command, Node runtime,
+  formatter bridge, limits and optional Atlas data root.
+
 ## Unreleased
 
 ### Added

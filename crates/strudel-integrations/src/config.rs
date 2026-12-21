@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::{env, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 use strudel_core::{DocQuery, IntegrationError};
@@ -51,6 +51,8 @@ pub struct BackendConfig {
     pub lsp_command: Option<String>,
     /// Node executable used by the formatter bridge.
     pub node_runtime: Option<String>,
+    /// JavaScript bridge script for the formatter.
+    pub formatter_bridge: Option<PathBuf>,
     pub limits: Limits,
 }
 
@@ -66,6 +68,9 @@ impl Default for BackendConfig {
                 .to_owned(),
             ),
             node_runtime: Some("node".to_owned()),
+            formatter_bridge: Some(
+                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/formatter_bridge.js"),
+            ),
             limits: Limits::default(),
         }
     }
@@ -85,7 +90,47 @@ impl BackendConfig {
         {
             return Err("node_runtime must not be empty when set".to_owned());
         }
+        if let Some(bridge) = &self.formatter_bridge
+            && bridge.as_os_str().is_empty()
+        {
+            return Err("formatter_bridge must not be empty when set".to_owned());
+        }
         Ok(())
+    }
+
+    /// Read configuration from the process environment with `STRUDEL_MCP_`
+    /// prefixed variable names. Unset or invalid values keep the defaults.
+    pub fn from_env() -> Self {
+        let mut config = Self::default();
+        config.apply_overrides(|key| env::var(key).ok());
+        config
+    }
+
+    fn apply_overrides<F>(&mut self, get: F)
+    where
+        F: Fn(&str) -> Option<String>,
+    {
+        if let Some(value) = get("STRUDEL_MCP_LSP_COMMAND") {
+            self.lsp_command = Some(value);
+        }
+        if let Some(value) = get("STRUDEL_MCP_NODE_RUNTIME") {
+            self.node_runtime = Some(value);
+        }
+        if let Some(value) = get("STRUDEL_MCP_FORMATTER_BRIDGE") {
+            self.formatter_bridge = Some(PathBuf::from(value));
+        }
+        if let Some(value) = get("STRUDEL_MCP_ATLAS_DATA_ROOT") {
+            self.atlas_data_root = Some(PathBuf::from(value));
+        }
+        if let Some(value) = get("STRUDEL_MCP_MAX_SOURCE_BYTES").and_then(|v| v.parse().ok()) {
+            self.limits.max_source_bytes = value;
+        }
+        if let Some(value) = get("STRUDEL_MCP_MAX_NODES").and_then(|v| v.parse().ok()) {
+            self.limits.max_nodes = value;
+        }
+        if let Some(value) = get("STRUDEL_MCP_MAX_SEARCH_LIMIT").and_then(|v| v.parse().ok()) {
+            self.limits.max_search_limit = value;
+        }
     }
 
     /// Apply configured limits to a documentation query before any backend call.
@@ -125,6 +170,29 @@ mod tests {
             ..BackendConfig::default()
         };
         assert!(config.validate().is_err());
+    }
+
+    #[test]
+    fn env_overrides_are_applied() {
+        let mut config = BackendConfig::default();
+        let values = std::collections::HashMap::from([
+            ("STRUDEL_MCP_LSP_COMMAND", "/opt/strudel-lsp-server"),
+            ("STRUDEL_MCP_NODE_RUNTIME", "/opt/node"),
+            ("STRUDEL_MCP_FORMATTER_BRIDGE", "/opt/bridge.js"),
+            ("STRUDEL_MCP_MAX_NODES", "250"),
+        ]);
+        config.apply_overrides(|key| values.get(key).map(|value| (*value).to_owned()));
+        assert_eq!(
+            config.lsp_command.as_deref(),
+            Some("/opt/strudel-lsp-server")
+        );
+        assert_eq!(config.node_runtime.as_deref(), Some("/opt/node"));
+        assert_eq!(
+            config.formatter_bridge.as_deref(),
+            Some(std::path::Path::new("/opt/bridge.js"))
+        );
+        assert_eq!(config.limits.max_nodes, 250);
+        assert_eq!(config.validate(), Ok(()));
     }
 
     #[test]
