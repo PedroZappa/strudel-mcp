@@ -55,10 +55,14 @@ crates.io release and the release legal review.
 
 ## Blocked / awaiting operator
 
-- [ ] **R-05 — Phase 6: distribution (P0 for release).** D-09 chose to publish
-  `strudel-atlas` to crates.io and pin it; D-10 chose the public repository as
-  the AGPL source offer. Blocked until the Atlas owner publishes a release and
-  the legal review in D-04/D-10 is completed. Owner of detail:
+- [ ] **R-05 — Phase 6: distribution (P0 for release).** `strudel-atlas 0.1.0`
+  is pinned from crates.io, a clean-checkout `make check` passes, `0.1.0`
+  notes/changelog are staged for a GitHub release of `dist/`, D-10 chose the
+  public repository as the AGPL source offer, 0.1.0 is Linux x64 only, and the
+  `2.2.1`/`1.7.0` upgrade resolved the linked-binary license question.
+  Remaining gates: counsel review of the formatter subprocess, AGPL §13 and
+  source-offer adequacy (D-04/D-10), plus explicit approval to commit, tag
+  `v0.1.0` and publish. Owner of detail:
   `docs/architecture/decisions.md` and `docs/development/release.md`.
 
 ## Deferred

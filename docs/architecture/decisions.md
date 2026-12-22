@@ -52,9 +52,9 @@ on D-01. Option 2 may remain a fallback when raw fields or the full API are
 needed. Keep the artifact generated, never hand-edited, and record its source
 version.
 
-**Consequences.** Needs a small indexing adapter here (IDs, aliases,
-relationships) but no duplicated knowledge model. Implementation can proceed
-locally; distribution still depends on D-03.
+**Consequences.** The adapter embeds the generated JSON and uses upstream
+`Atlas::from_json`/`Atlas::from_entities`, so no local ID/alias index is
+needed. Implementation can proceed locally; distribution still depends on D-03.
 
 ## D-03 — Atlas dependency source and distribution
 
@@ -79,9 +79,13 @@ distribution remains blocked until publication or vendoring is chosen.
 
 ## D-04 — AGPL-3.0-or-later posture
 
-**Context.** `tree-sitter-strudel` 2.1.1 (linked into the Rust binary),
-`strudel-lsp-server`, and `strudel-formatter` are AGPL-3.0-or-later. Earlier
-`tree-sitter-strudel` 1.1.x releases were MIT but lack the current mini CST.
+**Context.** `strudel-atlas` 0.1.0, `tree-sitter-strudel` 2.2.1 (linked into
+the Rust binary), `strudel-lsp-server` 1.7.0, and this project declare
+**AGPL-3.0-or-later** (earlier `tree-sitter-strudel` 1.1.x releases were MIT but
+lack the current mini CST). `strudel-formatter` 0.1.0 and its pinned
+`tree-sitter-strudel` 2.0.3 still declare **AGPL-3.0-only**. Compatibility of
+those remaining AGPL-3.0-only npm packages with the chosen project license
+belongs in the release legal review.
 Spawning a separate process over stdio is commonly treated differently from
 linking, but embedding or redistributing upstream code or generated snapshots
 may create distribution obligations. This is an engineering risk assessment,
@@ -141,7 +145,10 @@ tools with real integration tests.
 ## D-07 — License of strudel-mcp itself
 
 **Context.** After Atlas added AGPL-3.0-or-later, every component this server links
-or embeds is AGPL-3.0-or-later: Atlas, tree-sitter-strudel, LSP, and formatter.
+or embeds is AGPL-3.0-or-later except the formatter subprocess: Atlas,
+tree-sitter-strudel 2.2.1 and strudel-lsp-server 1.7.0 match the project
+license, while strudel-formatter 0.1.0 (and its pinned parser 2.0.3) declares
+AGPL-3.0-only.
 A distributed binary containing Atlas code and the linked parser is very likely
 a derivative work requiring AGPL-3.0-or-later compatibility. The global
 engineering standard forbids selecting or changing a project license without
@@ -200,13 +207,19 @@ a clean-checkout build.
 
 **Addendum (2026-12-21).** Atlas exposes its committed dataset, sources and
 manifest through the `embedded-data` feature, and the adapter now uses that API.
-This removes all `include_str!` paths into a sibling checkout. The path
-dependency and the need for a published Atlas release remain unchanged.
+This removes all `include_str!` paths into a sibling checkout.
+
+**Resolution (2026-12-22).** `strudel-atlas 0.1.0` was published to crates.io
+(checksum `b252bb1f18162897220773d1fb557a132bad002ac58f6c54507da4e58e5c892d`).
+`crates/strudel-integrations/Cargo.toml` now pins `=0.1.0`; `Cargo.lock` records
+the registry source, and a clean-checkout `make check` passes without the sibling
+Atlas checkout.
 
 ## D-10 — AGPL release compliance
 
-**Context.** The distributed binary links AGPL-3.0-or-later Atlas and tree-sitter
-code and ships AGPL npm backends. `LICENSE` and source attribution are present,
+**Context.** The distributed binary links AGPL-3.0-or-later Atlas and
+tree-sitter code, and ships AGPL-3.0-or-later LSP backend 1.7.0 plus
+AGPL-3.0-only formatter 0.1.0 (with parser 2.0.3). `LICENSE` and source attribution are present,
 but a release must state how corresponding source is offered and preserve
 upstream notices.
 
@@ -231,11 +244,11 @@ remains a release gate, not a development blocker.
 |---|---|---|
 | D-01 | 2, 4, 6 | Resolved: Atlas is AGPL-3.0-or-later; redistributable under AGPL terms |
 | D-02 | 1, 2, 4 | Decided: embed generated JSON |
-| D-03 | 1, 6 | Decided: path dependency for development; publish/vendor before release |
+| D-03 | 1, 6 | Resolved: path dependency retired in favor of crates.io `=0.1.0` (D-09) |
 | D-04 | 2, 3, 6 | Decided: link parser + subprocesses; legal review before release |
 | D-05 | 1 | Working assumption; object if disputed |
 | D-06 | 2, 3 | Implemented: npm install approved; graceful fallback when missing |
 | D-07 | 6 | Decided: strudel-mcp is AGPL-3.0-or-later |
 | D-08 | 6 | Resolved upstream: source catalog has AGPL-3.0-or-later and attribution |
-| D-09 | 6 | Decided: publish Atlas to crates.io and pin; waiting on owner release |
+| D-09 | 6 | Resolved: pinned `strudel-atlas =0.1.0` from crates.io; clean-checkout build verified |
 | D-10 | 6 | Decided: public repository as source offer; legal review still required |

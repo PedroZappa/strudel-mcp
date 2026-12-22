@@ -1,13 +1,13 @@
-# Tool contracts (Phase 0 proposal)
+# Tool contracts
 
-Status: proposed schemas, not implemented. Schemas are generated from Rust
-types with `schemars` (JSON Schema 2020-12). Examples below are illustrative
-JSON, not normative schema text.
+Status: implemented across Phases 2–5. Schemas are generated from Rust types
+with `schemars` (JSON Schema 2020-12). Examples below are illustrative JSON,
+not normative schema text.
 
-Atlas is AGPL-3.0-or-later and a local path dependency is approved for development,
-so the first milestone exposes two functional tools: `strudel_lookup` and
-`strudel_inspect`. All tools return structured JSON; none returns unstructured
-prose as its primary result.
+Atlas is AGPL-3.0-or-later and pinned from crates.io at `=0.1.0`. The stdio server exposes six tools: `strudel_lookup`,
+`strudel_inspect`, `strudel_validate`, `strudel_diagnostics`, `strudel_explain`
+and `strudel_format`. All tools return structured JSON; none returns
+unstructured prose as its primary result.
 
 OpenCode prefixes tools with the configured server name. With a server named
 `strudel`, `strudel_lookup` appears as `strudel_strudel_lookup`; choose the

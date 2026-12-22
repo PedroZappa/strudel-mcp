@@ -11,11 +11,11 @@ from the local checkout at `../tree-sitter-strdl`, its committed
 |---|---|
 | Local directory | `../tree-sitter-strdl` |
 | Rust crate name | `tree-sitter-strudel` (directory and repo are `tree-sitter-strdl`) |
-| Version | `2.1.1` |
+| Version | `2.2.1` |
 | Edition | 2021 |
 | License | **AGPL-3.0-or-later** |
 | Repository | `https://github.com/pedrozappa/tree-sitter-strdl` |
-| Published | crates.io and npm as `tree-sitter-strudel` 2.1.1; PyPI as `tree-sitter-strudel` |
+| Published | crates.io and npm as `tree-sitter-strudel` 2.2.1; PyPI as `tree-sitter-strudel` |
 | Rust crate identifier | `tree_sitter_strudel` |
 
 Dependency declaration for a downstream Rust crate:
@@ -23,7 +23,7 @@ Dependency declaration for a downstream Rust crate:
 ```toml
 [dependencies]
 tree-sitter = "=0.25.10"       # runtime; parser ABI 15 requires >= 0.25
-tree-sitter-strudel = "=2.1.1" # published crate, not the directory name
+tree-sitter-strudel = "=2.2.1" # published crate, not the directory name
 ```
 
 The upstream compatibility policy recommends pinning the exact grammar version.
@@ -126,12 +126,12 @@ priority, following `docs/queries.md` in the upstream project.
 
 ## Risks and decisions required
 
-1. **Licensing (unresolved, approval required).** `2.1.1` is AGPL-3.0-or-later;
+1. **Licensing (resolved for the Rust parser).** `2.2.1` declares AGPL-3.0-or-later;
    earlier `1.1.x` releases were MIT. Embedding this parser into a distributed
    MCP binary creates network-copyleft obligations. This project must not pick a
    license or assume compatibility without an explicit owner decision.
 2. **Version pinning.** Exact-version pinning is recommended upstream; decide
-   whether this project pins `=2.1.1` and how updates are evaluated.
+   this project pins `=2.2.1` and how updates are evaluated.
 3. **Local source dependency.** Path dependencies ease local development but
    break distribution; use a published dependency for release builds.
 4. **Coverage limits.** Validation output must expose parse coverage limits
@@ -143,7 +143,7 @@ priority, following `docs/queries.md` in the upstream project.
 
 ## Recommendation
 
-Adopt `tree-sitter-strudel` 2.1.1 as the structural parser for
+Adopt `tree-sitter-strudel` 2.2.1 as the structural parser for
 `strudel_parse`, `strudel_inspect`, and `strudel_validate`, subject to the
 licensing decision. Reuse `LANGUAGE`, `NODE_TYPES`, `HIGHLIGHTS_QUERY`, and
 `LOCALS_QUERY` directly; read mini-notation from the `pattern` field instead of

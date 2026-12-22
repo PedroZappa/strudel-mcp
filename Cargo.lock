@@ -771,6 +771,8 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 [[package]]
 name = "strudel-atlas"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b252bb1f18162897220773d1fb557a132bad002ac58f6c54507da4e58e5c892d"
 dependencies = [
  "clap",
  "clap_complete",
@@ -1018,9 +1020,9 @@ checksum = "009994f150cc0cd50ff54917d5bc8bffe8cad10ca10d81c34da2ec421ae61782"
 
 [[package]]
 name = "tree-sitter-strudel"
-version = "2.1.1"
+version = "2.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bbc19698766dbb66437c1276425fd134489988cbd9a3301083d8b03fa5b5b39a"
+checksum = "e847ea8bf3b98271b966e37f34cf0b19a8396180c5c6201c6a06840ff4d13035"
 dependencies = [
  "cc",
  "tree-sitter-language",

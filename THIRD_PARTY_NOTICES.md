@@ -15,13 +15,13 @@ AGPL-3.0-or-later. The full project license text is in `LICENSE`.
 
 ## Rust dependencies by declared license
 
-### AGPL-3.0-only (5)
+### AGPL-3.0-or-later (5)
 
 - strudel-atlas 0.1.0
 - strudel-core 0.1.0
 - strudel-integrations 0.1.0
 - strudel-mcp 0.1.0
-- tree-sitter-strudel 2.1.1
+- tree-sitter-strudel 2.2.1
 
 ### Apache-2.0 (3)
 
@@ -161,9 +161,12 @@ AGPL-3.0-or-later. The full project license text is in `LICENSE`.
 ### AGPL-3.0-only
 
 - strudel-formatter 0.1.0
-- strudel-lsp-server 1.5.0
 - tree-sitter-strudel 2.0.3
-- tree-sitter-strudel 2.1.1
+
+### AGPL-3.0-or-later
+
+- strudel-lsp-server 1.7.0
+- tree-sitter-strudel 2.2.1
 
 The installed AGPL npm packages ship their own `LICENSE` files. If `node_modules/`
 is bundled in a distribution, preserve those files.
@@ -179,17 +182,26 @@ is bundled in a distribution, preserve those files.
 - vscode-languageserver-textdocument 1.0.16
 - vscode-languageserver-types 3.18.6
 
+## Collected license texts
+
+`licenses/INDEX.md` lists the license text files staged from the resolved Rust
+and npm dependency graph, and explicitly names packages that ship only a
+declared SPDX expression without a license text file. Regenerate with
+`make license-texts` (also run by `make package`).
+
 ## Source offer
 
 The corresponding source for this project is offered at:
 
 https://github.com/PedroZappa/strudel-mcp
 
-A release must reference this URL, include `LICENSE` and this notice, and pin the
-exact source revision. See `docs/development/release-notes-template.md`.
+This URL is also recorded in the workspace crate metadata (`repository`) and in
+`docs/development/release-notes-template.md`. A release must
+reference this URL, include `LICENSE` and this notice, and pin the exact source
+revision.
 
 ## Outstanding
 
-- Full transitive license-text collection (not just declared SPDX expressions).
-- Counsel review of compatibility, combined-work scope and network-service
-  applicability before publication.
+- Counsel review of AGPL-3.0-only / AGPL-3.0-or-later compatibility,
+  combined-work scope and network-service applicability before publication
+  (D-04/D-10). This is engineering risk assessment, not legal advice.

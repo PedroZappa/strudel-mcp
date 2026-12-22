@@ -11,7 +11,7 @@ read-only npm registry metadata fetch.
 |---|---|
 | Local directory | `../strudel-lsp-server` |
 | npm package | `strudel-lsp-server` |
-| Version | `1.5.0` (`latest` on npm since 2026-12-13; README still says 1.4.0) |
+| Version | `1.7.0` (`latest` on npm since 2026-12-22) |
 | License | **AGPL-3.0-or-later** |
 | Language/runtime | TypeScript ESM on Node `^24 \|\| ^26`, npm `>=11 <12` |
 | Binary | `strudel-lsp-server` → `dist/src/server.js` |
@@ -19,7 +19,7 @@ read-only npm registry metadata fetch.
 | Root library export | **none** (`main`/`exports` absent) |
 
 Runtime dependencies are exact pins: `strudel-formatter@0.1.0`,
-`tree-sitter@0.25.1`, `tree-sitter-strudel@2.1.1`,
+`tree-sitter@0.25.1`, `tree-sitter-strudel@2.2.1`,
 `vscode-languageserver@11.0.1`, `vscode-languageserver-textdocument@1.0.16`.
 `server/` and `client/` are quarantined legacy prototypes and are not published.
 
@@ -168,7 +168,9 @@ extraction of the pinned metadata snapshot for documentation tools.
 1. **Node 24 or 26 runtime required** for the LSP child process; native
    tree-sitter prebuilds are validated on Linux x64, macOS arm64, and Windows
    x64, best-effort elsewhere.
-2. **AGPL-3.0-or-later** for the server, parser, and formatter. Spawning a separate
+2. **AGPL-3.0-or-later** declared for the server (1.7.0) and its parser
+   (2.2.1); the `strudel-formatter 0.1.0` subprocess dependency and its parser
+   2.0.3 still declare AGPL-3.0-only. Spawning a separate
    stdio process is the conservative posture; embedding or redistributing
    upstream JS/generated snapshots may create distribution obligations. Legal
    review required before bundling.
@@ -176,13 +178,13 @@ extraction of the pinned metadata snapshot for documentation tools.
    literal `strudel_parse_mini`/`strudel_pattern_structure` contracts.
 4. **Parser gaps**: `%` and `??` are rejected by the pinned grammar; two
    documentation examples in the real corpus produce error nodes.
-5. **Docs drift**: README says 1.4.0, registry says 1.5.0. Pin exact versions.
+5. **Docs drift**: upstream README lags the registry; pin exact versions.
 6. **Mini-notation is intentionally partial**; tool descriptions must not claim
    a full compiler or evaluation.
 
 ## Recommendation
 
-Use `strudel-lsp-server@1.5.0` as the language-intelligence subprocess for
+Use `strudel-lsp-server@1.7.0` as the language-intelligence subprocess for
 `strudel_validate`, `strudel_diagnostics`, and `strudel_explain` once the
 minimal MCP server is working. Do not depend on it for mini-notation AST output
 or for authoritative API documentation; those require a separate adapter or

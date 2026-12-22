@@ -14,7 +14,7 @@ output in that checkout.
 | npm package | `strudel-formatter` (unscoped) |
 | Version | `0.1.0` (`latest` on npm since 2026-12-02) |
 | Language | TypeScript compiled to CommonJS in `.build/` |
-| License | **AGPL-3.0-or-later** |
+| License | **AGPL-3.0-only** |
 | Node engine | `>=18` |
 | Runtime dependencies | `tree-sitter@0.25.1`, `tree-sitter-strudel@2.0.3` (exact pins) |
 | `bin` entry | **none** — no CLI exists |
@@ -76,9 +76,9 @@ boundary must be supplied by this project.
 ## Relationship to the other components
 
 - Formatter depends on tree-sitter-strudel **2.0.3**; the local parser checkout
-  and strudel-lsp-server use **2.1.1**. Parser recovery output is explicitly
+  and strudel-lsp-server use **2.2.1**. Parser recovery output is explicitly
   not stable across versions, so keep installations isolated.
-- strudel-lsp-server **1.5.0** already depends on `strudel-formatter@0.1.0` and
+- strudel-lsp-server **1.7.0** already depends on `strudel-formatter@0.1.0` and
   exposes `textDocument/formatting` / `textDocument/rangeFormatting` that
   delegate to it. Range formatting currently returns whole-document edits.
 - The LSP project loads the formatter's CommonJS entry points through a typed
@@ -128,13 +128,13 @@ upstream. An idempotency check and tests for `FormatterConfigError` and
 
 1. **Node runtime and npm install required.** Installing packages and adding a
    runtime dependency need explicit approval (global standards §6/§7).
-2. **AGPL-3.0-or-later.** Formatter and its pinned parser are AGPL. Running a
+2. **AGPL-3.0-only.** Formatter and its pinned parser declare AGPL-3.0-only. Running a
    separate process over stdio is commonly treated differently from linking,
    but bundling or distributing the adapter with the binary needs legal review.
 3. **No upstream transport.** A small adapter must be owned and tested here.
 4. **Stale docs.** Registry/lockfile are authoritative over "not published"
    statements in upstream docs.
-5. **Parser version mismatch.** Keep 2.0.3 (formatter) and 2.1.1 (parser used
+5. **Parser version mismatch.** Keep 2.0.3 (formatter) and 2.2.1 (parser used
    elsewhere) isolated.
 6. **No mini-notation restructuring.** The formatter only preserves pattern
    content; structured mini-notation output must come from another component.

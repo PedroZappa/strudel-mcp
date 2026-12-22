@@ -6,6 +6,6 @@
   "license": "AGPL-3.0-or-later",
   "dependencies": {
     "strudel-formatter": "0.1.0",
-    "strudel-lsp-server": "1.5.0"
+    "strudel-lsp-server": "1.7.0"
   }
 }

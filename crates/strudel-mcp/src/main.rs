@@ -19,6 +19,11 @@ async fn main() -> Result<()> {
         )
         .init();
 
+    tracing::info!(
+        repository = env!("CARGO_PKG_REPOSITORY"),
+        "starting strudel-mcp"
+    );
+
     let config = BackendConfig::from_env();
     config.validate().map_err(anyhow::Error::msg)?;
     let limits = config.limits.clone();

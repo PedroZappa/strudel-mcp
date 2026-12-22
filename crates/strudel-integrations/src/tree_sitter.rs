@@ -15,7 +15,7 @@ use crate::offsets::byte_to_location;
 
 use crate::config::Limits;
 
-const GRAMMAR_VERSION: &str = "2.1.1";
+const GRAMMAR_VERSION: &str = "2.2.1";
 const PARSER_VERSION: &str = "0.25.10";
 
 /// Structural parser for Strudel source text.

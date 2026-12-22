@@ -1,9 +1,10 @@
 # Integration investigation: strudel-atlas
 
 Status: Phase 0 read-only investigation, rechecked 2026-12-21 after a license
-was added. No files outside this repository were modified; no builds or tests
-were run. Findings come from the local checkout at `../strudel-atlas`, its
-committed data/schemas/docs, and read-only JSON analysis.
+was added and 2026-12-22 after `strudel-atlas 0.1.0` was published to
+crates.io. No files outside this repository were modified. Phase 0 findings
+come from the local checkout at `../strudel-atlas`, its committed
+data/schemas/docs, and read-only JSON analysis.
 
 **Recheck result:** commit `91075fa` adds a `LICENSE` file, a `license` field in
 `Cargo.toml`, and a README license section. The project is now explicitly
@@ -16,7 +17,7 @@ committed data/schemas/docs, and read-only JSON analysis.
 | Local directory | `../strudel-atlas` |
 | Rust crate name | `strudel-atlas` (`strudel_atlas`), version `0.1.0` |
 | Edition | 2024 |
-| Published on crates.io | Still unverified and likely absent: `cargo search strudel-atlas` returns no listing, and the crates.io API responded 403 from this environment |
+| Published on crates.io | Yes: `strudel-atlas 0.1.0` (published 2026-12-22, pinned as `=0.1.0` by `strudel-mcp`) |
 | Workspace | Standalone crate; no parent workspace |
 | License | **AGPL-3.0-or-later** since commit `91075fa` (LICENSE, `license` field, README) |
 | Binaries | `atlas` from `src/main.rs` (clap) |

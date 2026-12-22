@@ -1,17 +1,13 @@
-.PHONY: help fmt fmt-check check clippy test build-release package verify
-
-# Formatting is scoped to the workspace crates: `cargo fmt --all` also reaches
-# the external Atlas path dependency, which is owned by another repository.
-CRATES := -p strudel-core -p strudel-integrations -p strudel-mcp
+.PHONY: help fmt fmt-check check clippy test build-release license-texts package verify
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "%-16s %s\n", $$1, $$2}'
 
-fmt: ## Format the three workspace crates
-	cargo fmt $(CRATES)
+fmt: ## Format the workspace crates
+	cargo fmt --all
 
 fmt-check: ## Check formatting without writing files
-	cargo fmt $(CRATES) -- --check
+	cargo fmt --all -- --check
 
 check: fmt-check ## Run the full local gate (format, check, clippy, test)
 	cargo check --workspace --all-targets --locked
@@ -27,7 +23,10 @@ test: ## Run all workspace tests
 build-release: ## Build the release binary
 	cargo build --release --locked -p strudel-mcp
 
-package: build-release ## Stage a distributable directory under dist/
+license-texts: ## Stage collected third-party license texts under dist/strudel-mcp/licenses/
+	python3 scripts/collect_license_texts.py dist/strudel-mcp/licenses
+
+package: build-release license-texts ## Stage a distributable directory under dist/
 	mkdir -p dist/strudel-mcp/examples/opencode
 	mkdir -p dist/strudel-mcp/resources
 	install -m 755 target/release/strudel-mcp dist/strudel-mcp/

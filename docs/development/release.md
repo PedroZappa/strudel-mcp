@@ -1,23 +1,24 @@
-# Phase 6 — release plan (proposal)
+# Phase 6 — release plan
 
-Status: **planning only**. No release has been cut and no publish/vendoring
-decision has been made. This document owns the release checklist; open choices
-are recorded in `docs/architecture/decisions.md` as D-09 and D-10.
+Status: **packaging implemented; no release cut**. D-09 chose to publish
+`strudel-atlas` to crates.io and pin it; D-10 chose the public repository as
+the AGPL source offer. This document owns the release checklist; decisions are
+recorded in `docs/architecture/decisions.md` as D-09 and D-10.
 
 ## Current state
 
-- Workspace builds and `make check` passes: 49 tests, Clippy clean.
-- Release binary: `target/release/strudel-mcp`, about **9.8 MB** on Linux x64.
+- Workspace builds and `make check` passes: 50 tests, Clippy clean.
+- Release binary: `target/release/strudel-mcp`, about **10.0 MB** on Linux x64.
 - `LICENSE` contains the full AGPL-3.0 text with project attribution.
 - Atlas data, manifest and source catalog are embedded at compile time; the
   released binary does not need a runtime `data/` directory.
-- Node backends are pinned in `package.json`: `strudel-lsp-server@1.5.0`,
+- Node backends are pinned in `package.json`: `strudel-lsp-server@1.7.0`,
   `strudel-formatter@0.1.0`. `node_modules` is gitignored.
 - Default backend paths are computed from `CARGO_MANIFEST_DIR`, which works in
   this checkout but needs configuration in an installed layout.
-- The Atlas crate is a local path dependency `../../../strudel-atlas`. It is
-  **not** on crates.io (`cargo search strudel-atlas` returns no listing), and its
-  working tree is actively changing upstream.
+- The Atlas crate is pinned from crates.io as `strudel-atlas =0.1.0`
+  (`checksum b252bb1f18162897220773d1fb557a132bad002ac58f6c54507da4e58e5c892d`);
+  a clean-checkout `make check` passes with no sibling Atlas checkout.
 
 ## Blocking decisions
 
@@ -30,14 +31,17 @@ are recorded in `docs/architecture/decisions.md` as D-09 and D-10.
 | Git dependency pinned to a revision | No crates.io release needed | Requires network at build time; commit must be stable |
 | Keep path dependency and document the monorepo checkout | No new work | Released binary cannot be rebuilt from this repository alone |
 
-**Decision (owner):** publish Atlas to crates.io and pin a released version. The
-owner must perform that release in the Atlas project; until it exists the local
-path dependency remains and no independent release build is claimed.
+**Decision (owner):** publish Atlas to crates.io and pin a released version.
+**Resolved (2026-12-22):** `strudel-atlas 0.1.0` was published, pinned as
+`=0.1.0` in `crates/strudel-integrations/Cargo.toml`, and verified from a clean
+checkout.
 
 ### D-10 — AGPL release compliance
 
-The project links AGPL-3.0-or-later Rust code and ships AGPL npm packages. AGPL
-distribution normally requires source availability and preservation of notices.
+The project links AGPL-3.0-or-later Atlas and tree-sitter code, ships an
+AGPL-3.0-or-later LSP backend, and depends on an AGPL-3.0-only formatter
+subprocess. AGPL distribution normally requires source availability and
+preservation of notices.
 `LICENSE` and embedded source attribution are present, but the release must
 state how the corresponding source is offered and include upstream notices.
 
@@ -62,9 +66,11 @@ publication. This is engineering risk assessment, not legal advice.
 - A release should either:
   1. bundle a `node_modules/` directory and expose a configurable backend root, or
   2. require the user to run `npm ci` in an installed directory.
-- Default paths must be replaced by runtime configuration for option 1 or 2.
-  `BackendConfig` already has `lsp_command` and `node_runtime` fields; add
-  environment/CLI configuration in the implementation phase.
+- Defaults are overridable via `STRUDEL_MCP_LSP_COMMAND`,
+  `STRUDEL_MCP_NODE_RUNTIME`, `STRUDEL_MCP_FORMATTER_BRIDGE`,
+  `STRUDEL_MCP_ATLAS_DATA_ROOT` and the `STRUDEL_MCP_MAX_*` limits. The staged
+  package under `dist/strudel-mcp/` includes the pinned npm manifests and bridge
+  script for an installed layout.
 
 ## Cross-platform considerations
 
@@ -76,6 +82,10 @@ publication. This is engineering risk assessment, not legal advice.
 
 Cross-platform builds need CI or at least a build matrix before being advertised.
 The tree-sitter crate builds C at compile time; a C compiler is required.
+
+**Decision (2026-12-22):** 0.1.0 ships Linux x64 only. Local toolchain has
+`rustc`/`cargo 1.100.1`, `cc`/`clang`, no `rustup`, `zig` or `mingw-w64`; a
+macOS/Windows CI build matrix is deferred until after the first release.
 
 ## Release gate
 
@@ -93,9 +103,14 @@ Before any push: `git add -A`, `make check`, `git diff --cached --check`, then
 
 ## Versioning and changelog
 
-- Workspace version is `0.1.0`; `CHANGELOG.md` has an `Unreleased` section.
-- A release needs an explicit version choice, changelog entry, and tag decision.
-- No version, tag or publication is authorized by this plan.
+- Chosen version for the first release: `0.1.0`; `CHANGELOG.md` has a
+  `[0.1.0] - 2026-12-22` entry and release notes are staged as
+  `dist/strudel-mcp/RELEASE_NOTES.md`.
+- Chosen channel: GitHub release of the staged `dist/strudel-mcp/` directory.
+  Crates.io publication of `strudel-mcp` is not part of this release.
+- Planned tag: `v0.1.0` on the release commit. No commit, tag or publication is
+  authorized until the legal review clears the release and the operator approves
+  each Git command explicitly.
 
 ## Implementation checklist
 
@@ -108,9 +123,12 @@ Before any push: `git add -A`, `make check`, `git diff --cached --check`, then
       snippet through the staged bridge script.
 - [x] Generate `THIRD_PARTY_NOTICES.md` from `cargo metadata` and installed npm
       manifests, and include it in the staged package.
-- [ ] Wait for the Atlas owner to publish a crates.io release, then replace the
-      path dependency with a pinned version and verify a clean-checkout build.
+- [x] Replace the path dependency with the pinned crates.io version (`=0.1.0`)
+      and verify a clean-checkout build (2026-12-22).
 - [ ] Complete the legal review recorded in D-04/D-10 before publication.
-- [ ] Select a version, update CHANGELOG, and decide tag/publish channel with
-      explicit approval.
-- [ ] Decide whether to build/test macOS and Windows before advertising them.
+- [x] Select version `0.1.0`, update `CHANGELOG.md`, stage release notes, and
+      choose the GitHub release channel with explicit approval (2026-12-22).
+- [ ] Complete legal review (D-04/D-10), then commit, tag `v0.1.0` and publish
+      the staged directory with explicit per-command approval.
+- [x] Decide platform scope for 0.1.0: Linux x64 only; macOS/Windows CI matrix
+      deferred (2026-12-22).

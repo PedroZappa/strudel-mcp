@@ -1,7 +1,8 @@
-# Testing strategy (Phase 0 proposal)
+# Testing strategy
 
-Status: plan, not implemented. Phase 0 ran no builds or tests in this
-repository because no code exists yet.
+Status: implemented and verified across Phases 1–5. This document owns the test
+layers, fixtures and the local gate; closed phase records are in
+[`docs/archive/`](../archive/).
 
 ## Principles
 
@@ -67,18 +68,14 @@ Do not invent thresholds; record hardware and backend versions with results.
 
 ## Command gate
 
-Expected local gate once code exists:
+Local gate:
 
 ```sh
-cargo fmt -p strudel-core -p strudel-integrations -p strudel-mcp -- --check
+cargo fmt --all -- --check
 cargo check --workspace --all-targets --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 ```
-
-Formatting is scoped to the three workspace crates: `cargo fmt --all` also
-reaches the external Atlas path dependency, whose working tree is owned by
-another project and must not be reformatted here.
 
 `Cargo.lock` must be committed. Modifying Git state (including `git add`,
 `git commit`, and `git push`) requires explicit per-command approval. Installing
@@ -96,7 +93,18 @@ and importable, print case details before and after launching the client, use
 `[p]ass/[f]ail/[s]kip/[n]ote/[r]elaunch/[q]uit`, and append one JSON verdict
 line per case with version, ISO timestamp, case ID, status, and optional note.
 
-## Phase 0 verification status
+## Current verification
+
+`make check` (`cargo fmt --all -- --check`, workspace check, Clippy
+`-D warnings`, workspace tests): passed on 2026-12-22 — 50 tests passed, 0
+failed, including real npm-backed LSP/formatter integration tests and raw stdio
+protocol tests.
+
+## Historical Phase 0 verification status
+
+The section below is a historical record of Phase 0, before code existed.
+Implemented phase results are in `docs/archive/PHASE-1-2026-12-21.md` through
+`PHASE-5-2026-12-21.md` and `docs/archive/R-08-2026-12-21.md`.
 
 Commands executed: repository and sibling directory listings, `rustc
 --version`, `cargo --version`, `cargo search`/`cargo info` for publication
@@ -105,4 +113,4 @@ modelcontextprotocol.io, docs.rs/crates.io, and opencode.ai.
 
 Commands not executed: `cargo build`, `cargo test`, `cargo clippy`, `cargo fmt`,
 `npm install`, `npm test`, and any sibling project build. No test result in
-this document is claimed as verified by execution.
+that phase was claimed as verified by execution.

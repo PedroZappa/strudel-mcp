@@ -35,20 +35,19 @@ and should answer `server/discover`.
 
 | Component | Form | License | Reusable for | Main limitation |
 |---|---|---|---|---|
-| `strudel-atlas` 0.1.0 | Rust lib + `atlas` CLI; path dependency only | AGPL-3.0-or-later | Authoritative docs, typed entities, ranked search, examples | Not published; `Atlas::open` needs runtime `data/`, but `Atlas::from_json` now loads the embedded dataset |
-| `tree-sitter-strudel` 2.1.1 | Published Rust crate + npm/PyPI/Swift bindings | **AGPL-3.0-or-later** | Structural parsing, mini-notation CST, queries | No semantics; known JS syntax gaps; copyleft obligations |
-| `strudel-lsp-server` 1.5.0 | Published npm binary, stdio LSP | **AGPL-3.0-or-later** | Diagnostics, hover, completion, signature help, symbols, formatting façade | Node 24/26 required; no raw mini AST or full semantic JSON over LSP; no custom methods |
-| `strudel-formatter` 0.1.0 | Published npm CommonJS library | **AGPL-3.0-or-later** | `strudel_format` | No CLI/JSON transport; Node adapter required; pins parser 2.0.3 |
+| `strudel-atlas` 0.1.0 | Rust lib + `atlas` CLI; crates.io `=0.1.0` pinned | AGPL-3.0-or-later | Authoritative docs, typed entities, ranked search, examples | `Atlas::open` needs runtime `data/`, but `Atlas::from_json` loads the embedded dataset |
+| `tree-sitter-strudel` 2.2.1 | Published Rust crate + npm/PyPI/Swift bindings | **AGPL-3.0-or-later** | Structural parsing, mini-notation CST, queries | No semantics; known JS syntax gaps; copyleft obligations |
+| `strudel-lsp-server` 1.7.0 | Published npm binary, stdio LSP | **AGPL-3.0-or-later** | Diagnostics, hover, completion, signature help, symbols, formatting façade | Node 24/26 required; no raw mini AST or full semantic JSON over LSP; no custom methods |
+| `strudel-formatter` 0.1.0 | Published npm CommonJS library | **AGPL-3.0-only** | `strudel_format` | No CLI/JSON transport; Node adapter required; pins parser 2.0.3 (AGPL-3.0-only) |
 
 What exists and can be reused: Atlas's knowledge model, entity data, and
 ranking; tree-sitter's grammar, CST, queries, and corpus; the LSP's analysis
 pipeline and documented protocol; the formatter's rules, config, and 51
 fixture triples.
 
-What must be implemented here: the MCP protocol layer, domain types and error
+What is implemented here: the MCP protocol layer, domain types and error
 model, integration adapters, a thin Node adapter for the formatter, a thin
-lookup adapter over embedded Atlas JSON, any ID/alias index that `Atlas` cannot
-provide without a data root, and tests.
+lookup adapter over embedded Atlas JSON, and tests.
 
 Atlas now provides an embedded-dataset API behind its `embedded-data` feature;
 the adapter uses it instead of compile-time paths into a sibling checkout.
@@ -88,10 +87,9 @@ Two viable Atlas modes:
 - **B — `Atlas::open(data_root)`.** Full convenience API and raw fields, but
   the installed binary must find `data/` and `sources/` at runtime.
 
-Owner decisions: **A** (embedded generated JSON) and a **path dependency** to
-`../strudel-atlas` for development (D-03). Atlas is now AGPL-3.0-or-later, so
-embedding is permitted subject to AGPL compliance. Publication or vendoring is
-still required before release. See `docs/architecture/decisions.md`.
+Owner decisions: **A** (embedded generated JSON) and a **crates.io pin**
+`strudel-atlas =0.1.0` (D-03/D-09). Atlas is AGPL-3.0-or-later, so embedding is
+permitted subject to AGPL compliance. See `docs/architecture/decisions.md`.
 
 ### 4.3 Language-intelligence subprocesses
 
@@ -104,12 +102,10 @@ missing Node runtime degrades only the tools that need it.
 
 - `rmcp`: crates.io, explicit feature set, lockfile committed.
 - `tree-sitter` / `tree-sitter-strudel`: crates.io, exact pins
-  (`=0.25.10` / `=2.1.1`) per upstream compatibility policy.
-- `strudel-atlas`: path dependency `../strudel-atlas` for development (D-03
-  reopened). Do not assume crates.io availability; choose publication or
-  vendoring before release.
-- LSP/formatter: npm packages pinned exactly (`1.5.0` / `0.1.0`) if and when
-  those tools are enabled; installation requires explicit approval.
+  (`=0.25.10` / `=2.2.1`) per upstream compatibility policy.
+- `strudel-atlas`: crates.io exact pin `=0.1.0` (D-09 resolved on 2026-12-22).
+- LSP/formatter: npm packages pinned exactly (`1.7.0` / `0.1.0`); installation
+  requires explicit approval.
 
 ### 4.5 Protocol posture
 
@@ -166,8 +162,8 @@ requirement to create empty files now.
 
 `strudel-core`: `serde`, `serde_json`, `thiserror`, `schemars`.
 
-`strudel-integrations`: `strudel-core`, `strudel-atlas` (path),
-`tree-sitter = "=0.25.10"`, `tree-sitter-strudel = "=2.1.1"`, `tokio`
+`strudel-integrations`: `strudel-core`, `strudel-atlas = "=0.1.0"`,
+`tree-sitter = "=0.25.10"`, `tree-sitter-strudel = "=2.2.1"`, `tokio`
 (process/IO for later adapters), `tracing`.
 
 `strudel-mcp`: `strudel-core`, `strudel-integrations`, `rmcp` with
@@ -194,14 +190,14 @@ the formatter use UTF-16 code units. Conversion happens inside adapters.
 ## 7. First tool schemas and milestone
 
 See `docs/protocol/tools.md`. With Atlas licensed AGPL-3.0-or-later and a path
-dependency approved for development, the first milestone implements **two**
+dependency approved for development, the first milestone implemented **two**
 functional tools, as AGENTS.md Phase 2 expected:
 
 1. `strudel_lookup` — ranked documentation search over embedded Atlas data.
 2. `strudel_inspect` — structural parse via tree-sitter, including
    mini-notation CST and syntax diagnostics.
 
-Exit criteria for milestone 1 (Phase 2):
+Exit criteria for milestone 1 (Phase 2, met):
 
 - Workspace builds with `cargo build --locked` and passes `cargo test`,
   `cargo clippy -- -D warnings`, and `cargo fmt --check`.
@@ -214,10 +210,10 @@ Exit criteria for milestone 1 (Phase 2):
 - Tests distinguish in-process protocol checks from real stdio checks.
 - Project carries AGPL-3.0-or-later license metadata and notices.
 
-`strudel_validate` starts as a syntax-only projection of `strudel_inspect`;
-it gains semantic diagnostics when the LSP adapter lands. `strudel_format`
-waits for the Node bridge. `strudel_parse_mini` with token/AST output waits for
-an upstream headless adapter.
+Phases 3–5 added `strudel_validate`, `strudel_diagnostics` and `strudel_explain`
+via the LSP adapter, `strudel_format` via the Node formatter bridge, bounded
+Atlas resources, and six tool-grounded prompts. `strudel_parse_mini` with
+token/AST output still waits for an upstream headless adapter.
 
 ## 8. Testing strategy
 
@@ -237,11 +233,12 @@ tests weakened to pass.
 | 3 — language intelligence | LSP adapter: `strudel_validate`, `strudel_diagnostics`, `strudel_explain`; formatter bridge | Explicit npm install approval, Node 24/26, D-06 |
 | 4 — Atlas resources | Resource namespace, targeted reads, provenance surfacing | Surface recorded source attribution |
 | 5 — AI workflows | Prompt library grounded in the tools | Phases 2–4 |
-| 6 — distribution | Release builds, cross-platform checks, config docs, changelog | D-04 legal review, D-03 publication/vendoring, AGPL notices |
+| 6 — distribution | Release builds, cross-platform checks, config docs, changelog | D-04 legal review, D-09 resolved (Atlas `=0.1.0` pinned), version/tag decision |
 | 7 — advanced | Neovim context bridge, runtime integration, mini AST | Upstream headless adapter; not on critical path |
 
-Completed phases must be archived and reduced to a one-line index when the
-repository adopts a ROADMAP.md; there is none today.
+Phases 0–5 are archived under `docs/archive/` and reduced to a one-line index
+in [`ROADMAP.md`](../../ROADMAP.md); Phase 6 is the remaining release
+milestone.
 
 ## 10. Decision summary and remaining owner actions
 
@@ -250,8 +247,8 @@ repository adopts a ROADMAP.md; there is none today.
   are permitted under AGPL terms; notices and source availability must be
   preserved.
 - **D-02 — decided: embed generated JSON**, kept generated and version-recorded.
-- **D-03 — reopened and decided:** path dependency to `../strudel-atlas` for
-  development. Publication or vendoring must be settled before release.
+- **D-03 — resolved:** path dependency to `../../../strudel-atlas` was retired;
+  `strudel-atlas =0.1.0` is pinned from crates.io (D-09).
 - **D-04 — decided:** link the parser and use subprocesses for LSP/formatter;
   legal review before release is still outstanding.
 - **D-07 — decided:** `strudel-mcp` is AGPL-3.0-or-later.
@@ -261,5 +258,6 @@ repository adopts a ROADMAP.md; there is none today.
 - **D-05 / D-06 — working assumptions:** disable `chrono`; keep Node out of
   milestone 1. Object if either should change.
 
-Phase 0 is complete and the architecture decisions needed for Phase 1 are
-settled. Implementation has **not** started; it requires your explicit go-ahead.
+Phases 0–5 and the Phase 6 Atlas pin are complete and verified. Phase 6 remains
+blocked on the AGPL legal review (D-04/D-10) and the version/release decision;
+no release has been published.

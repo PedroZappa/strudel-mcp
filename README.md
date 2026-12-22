@@ -15,8 +15,8 @@ available but is not part of the test gate.
 | Crate | Responsibility |
 |---|---|
 | `strudel-core` | MCP-independent domain models, error taxonomy and integration traits |
-| `strudel-integrations` | Backend configuration and, in later phases, adapters to Strudel tooling |
-| `strudel-mcp` | MCP tool schemas and, in later phases, protocol handlers and the binary |
+| `strudel-integrations` | Backend configuration and adapters for Strudel tooling |
+| `strudel-mcp` | MCP tool, resource and prompt handlers and the stdio binary |
 
 ## Development
 

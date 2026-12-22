@@ -3,16 +3,7 @@
 All notable changes to this project are documented here. The format follows
 Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
-### Planning
-
-- `Makefile` canonical gate (`make check`, `make build-release`, `make package`,
-  `make verify`), a release-notes template, and the Phase 6 release plan.
-- `STRUDEL_MCP_*` environment overrides for LSP command, Node runtime,
-  formatter bridge, limits and optional Atlas data root.
-- `THIRD_PARTY_NOTICES.md` inventory of declared Rust and npm licenses,
-  included in the staged release package.
-
-## Unreleased
+## [0.1.0] - 2026-12-22
 
 ### Added
 
@@ -27,16 +18,8 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
   connected.
 - Opt-in OpenCode compatibility wizard with a pure escalating catalog,
   self-contained fixtures, JSONL verdict handoff and a procedure manual. Cases
-  now include a paste-ready task, explicit pass/fail criteria, and TTY-aware
+  include a paste-ready task, explicit pass/fail criteria, and TTY-aware
   colored output matching the sibling Strudel scripts.
-- Adapted the Atlas adapter to upstream `Atlas::from_json` and its new
-  `Entity::Generic` variant, removing the local ID/alias index.
-- Fixed an operator-reported `large_inspect` failure: child nodes were stored
-  twice in the CST, turning a 20 KB source into a 194 MB response. `fields` now
-  stores indices into `children`, the request node limit is authoritative, and
-  the default is 1000 nodes. The same request now returns 495 KB in 0.04 s with
-  `truncated: true`; a regression test guards the bound. The operator re-ran
-  all three stress cases; every wizard case now has a passing verdict.
 - Phase 3 language intelligence: pinned npm backends, stdio LSP client with
   diagnostics/hover/signature help, Node formatter bridge, and the
   `strudel_validate`, `strudel_diagnostics`, `strudel_explain` and
@@ -47,3 +30,35 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 - Phase 5 AI workflows: six deterministic prompts that route through the
   server's tools and resources, with typed arguments and a pure prompt-text
   module. Prompt discovery and retrieval are verified over stdio JSON-RPC.
+- Phase 6 distribution: `make package` stages the release binary, LICENSE,
+  README, CHANGELOG, pinned npm manifests, formatter bridge, OpenCode example,
+  release notes and third-party notices under `dist/strudel-mcp/`.
+- `STRUDEL_MCP_*` environment overrides for LSP command, Node runtime,
+  formatter bridge, limits and optional Atlas data root.
+- `THIRD_PARTY_NOTICES.md` and `scripts/collect_license_texts.py` (`make
+  license-texts`), staging 131 license text sets with an `licenses/INDEX.md`
+  inventory in the release package.
+- `repository` metadata in all crates and a startup source-offer log on stderr,
+  so the corresponding-source URL appears in binary metadata.
+
+### Changed
+
+- Pinned `strudel-atlas =0.1.0` from crates.io, replacing the sibling path
+  dependency; a clean-checkout `make check` passes without the Atlas checkout.
+- Adapted the Atlas adapter to upstream `Atlas::from_json` and its
+  `Entity::Generic` variant, removing the local ID/alias index.
+- Upgraded `tree-sitter-strudel` to `=2.2.1` and `strudel-lsp-server` to
+  `1.7.0`, both declaring AGPL-3.0-or-later like `strudel-atlas` and
+  `strudel-mcp`; `strudel-formatter 0.1.0` and its pinned parser 2.0.3 remain
+  AGPL-3.0-only and are the remaining mixed-license subprocess dependency.
+- Simplified `Makefile` format targets to `cargo fmt --all` now that the
+  workspace has no external path dependency.
+
+### Fixed
+
+- Operator-reported `large_inspect` failure: child nodes were stored twice in
+  the CST, turning a 20 KB source into a 194 MB response. `fields` now stores
+  indices into `children`, the request node limit is authoritative, and the
+  default is 1000 nodes. The same request now returns 495 KB in 0.04 s with
+  `truncated: true`; a regression test guards the bound. The operator re-ran
+  all three stress cases; every wizard case now has a passing verdict.
