@@ -7,6 +7,12 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
 ### Added
 
+- Tier 4 B2 static provenance-tagged mini enrichment (R-14):
+  `strudel_pattern_structure` now always reports `semantic_limits` and, with
+  `include_docs: true`, maps observed `mini_*` CST nodes to authoritative
+  Atlas `mini_notation_operator` records (`doc_id`, `symbol`, `semantics`,
+  `verification`, `sources`). No pitch, timing, dynamic sample identity or
+  runtime evaluation is claimed; A4 keeps runtime in `strdl-nvim`.
 - Tier 3 opt-in live editor context bridge (R-13, D-11): bounded snapshot
   provider reading only `STRUDEL_MCP_CONTEXT_FILE`, three session resources
   (`strudel://session/{buffer,selection,diagnostics}`), and the

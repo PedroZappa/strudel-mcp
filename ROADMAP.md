@@ -20,6 +20,10 @@ active body.
   release plan and its open decisions.
 - [`docs/development/LIVE_CODING_PLAN.md`](docs/development/LIVE_CODING_PLAN.md)
   owns the Tier 1–4 live-coding expansion, boundaries and exit criteria.
+- [`docs/development/TIER4_DESIGN.md`](docs/development/TIER4_DESIGN.md)
+  owns the Tier 4 runtime-isolation and semantic-mini design and decisions.
+- [`docs/archive/R-14-B2-2026-12-26.md`](docs/archive/R-14-B2-2026-12-26.md)
+  holds the completed Tier 4 B2 static-enrichment record.
 - [`docs/development/GUIDE_DOCS_HANDOFF.md`](docs/development/GUIDE_DOCS_HANDOFF.md)
   owns the Phase 2 Atlas guide-docs integration tasks and exit criteria.
 - [`../PLAN_GUIDE_DOCS.md`](../PLAN_GUIDE_DOCS.md) owns the cross-project guide
@@ -89,9 +93,11 @@ owning documents so a future decision does not rediscover it.
 - [ ] **R-09 — Advanced integrations (Phase 7).** Neovim live context, runtime
   integration and musical-intent analysis. Superseded by R-13/R-14 for the
   live-coding plan; not on the critical path.
-- [ ] **R-14 — Tier 4: isolated runtime and semantic mini analysis.** Separate
-  security-isolated runtime subsystem and upstream headless mini adapter;
-  explicit operator approval required. Owner of detail:
+- [ ] **R-14 — Tier 4 remaining: upstream headless mini adapter (B1) and
+  any isolated runtime (4A).** B2 static provenance-tagged enrichment is done;
+  A4 (runtime stays in `strdl-nvim`) is accepted; B1 upstream design
+  discussion is authorized. Any runtime endpoint requires ADR D-12 and a
+  threat model. Owner of detail: `docs/development/TIER4_DESIGN.md`,
   `docs/development/LIVE_CODING_PLAN.md` and `AGENTS.md` §9.
 
 ## Completed

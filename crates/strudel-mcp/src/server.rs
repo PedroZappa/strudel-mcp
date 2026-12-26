@@ -328,7 +328,37 @@ impl StrudelServer {
             .validate(self.limits.max_source_bytes, self.limits.max_nodes)
             .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
         match self.syntax.parse_mini(&request).await {
-            Ok(outcome) => Ok(CallToolResult::structured(pattern_structure(&outcome))),
+            Ok(outcome) => {
+                let mut value = pattern_structure(&outcome);
+                if request.include_docs {
+                    let mut docs = Vec::new();
+                    for (kind, id) in OPERATOR_DOCS {
+                        if value["node_counts"].get(kind).is_none() {
+                            continue;
+                        }
+                        match self.docs.get(id).await {
+                            Ok(Some(entry)) => docs.push(json!({
+                                "node_kind": kind,
+                                "doc_id": entry.id,
+                                "name": entry.name,
+                                "symbol": entry.details.get("symbol"),
+                                "semantics": entry.details.get("semantics"),
+                                "verification": entry.verification,
+                                "sources": entry.sources,
+                            })),
+                            Ok(None) => {
+                                return Err(McpError::internal_error(
+                                    format!("missing Atlas operator document: {id}"),
+                                    None,
+                                ));
+                            }
+                            Err(error) => return map_error(error),
+                        }
+                    }
+                    value["operator_docs"] = json!(docs);
+                }
+                Ok(CallToolResult::structured(value))
+            }
             Err(error) => map_error(error),
         }
     }
@@ -670,10 +700,39 @@ fn pattern_structure(outcome: &MiniOutcome) -> Value {
         "has_subsequence": count("mini_subsequence") > 0,
         "max_depth": max_depth,
         "node_counts": node_counts,
+        "semantic_limits": SEMANTIC_LIMITS,
         "diagnostics": outcome.diagnostics,
         "truncated": outcome.truncated,
     })
 }
+
+/// Explicit non-goals surfaced in every structural summary (Tier 4 B2).
+const SEMANTIC_LIMITS: &[&str] = &[
+    "syntax-only: no pitch or note identity is inferred",
+    "syntax-only: no timing, duration or event order is computed",
+    "no sample identity is inferred for dynamic or unknown step names",
+    "no Strudel code is executed or auditioned",
+];
+
+/// Static cross-reference between tree-sitter `mini_*` node kinds and
+/// authoritative Atlas `mini_notation_operator` entity IDs.
+///
+/// This is a documentation mapping, not a competing parser or evaluator;
+/// `parser_mappings` in Atlas 0.2.0 is intentionally empty.
+const OPERATOR_DOCS: &[(&str, &str)] = &[
+    ("mini_slow_sequence", "operator.mini.alternate"),
+    ("mini_fast", "operator.mini.multiplication"),
+    ("mini_slow", "operator.mini.division"),
+    ("mini_weight", "operator.mini.elongation"),
+    ("mini_euclidean", "operator.mini.euclidean"),
+    ("mini_stack", "operator.mini.parallel"),
+    ("mini_polymeter", "operator.mini.polymeter"),
+    ("mini_range", "operator.mini.range"),
+    ("mini_replicate", "operator.mini.replication"),
+    ("mini_rest", "operator.mini.rest"),
+    ("mini_sequence", "operator.mini.sequence"),
+    ("mini_subsequence", "operator.mini.grouping"),
+];
 
 fn error_value(error: &IntegrationError) -> Value {
     match error {
@@ -880,6 +939,7 @@ mod tests {
             source: source.to_owned(),
             include_text: true,
             max_nodes: 1000,
+            include_docs: false,
         };
         let parsed = server()
             .strudel_parse_mini(Parameters(request.clone()))
@@ -901,11 +961,50 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn pattern_structure_exposes_provenance_tagged_operator_docs() {
+        let base = MiniRequest {
+            source: "<bd hh>*2".to_owned(),
+            include_text: true,
+            max_nodes: 1000,
+            include_docs: false,
+        };
+        let plain = server()
+            .strudel_pattern_structure(Parameters(base.clone()))
+            .await
+            .expect("structure succeeds");
+        let value = plain.structured_content.expect("structured");
+        assert!(value.get("operator_docs").is_none());
+        assert!(value["semantic_limits"].as_array().expect("limits").len() >= 4);
+
+        let enriched = server()
+            .strudel_pattern_structure(Parameters(MiniRequest {
+                include_docs: true,
+                ..base
+            }))
+            .await
+            .expect("enriched structure succeeds");
+        let value = enriched.structured_content.expect("structured");
+        let docs = value["operator_docs"].as_array().expect("operator docs");
+        let ids: Vec<&str> = docs
+            .iter()
+            .map(|item| item["doc_id"].as_str().expect("doc id"))
+            .collect();
+        assert!(ids.contains(&"operator.mini.alternate"), "{ids:?}");
+        assert!(ids.contains(&"operator.mini.multiplication"), "{ids:?}");
+        for doc in docs {
+            assert_eq!(doc["verification"], "documentation_derived");
+            assert!(!doc["sources"].as_array().expect("sources").is_empty());
+            assert!(doc.get("semantics").is_some());
+        }
+    }
+
+    #[tokio::test]
     async fn mini_tools_reject_empty_source() {
         let request = MiniRequest {
             source: "".to_owned(),
             include_text: true,
             max_nodes: 1000,
+            include_docs: false,
         };
         let error = server()
             .strudel_parse_mini(Parameters(request))

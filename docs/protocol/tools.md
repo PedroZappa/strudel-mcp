@@ -168,7 +168,8 @@ duplication of nested subtrees.
 `tree_sitter_strudel`'s `mini_pattern` CST (no competing parser, no evaluation).
 
 **Input** (both tools): `source` (mini-notation text, 1..=65536 bytes),
-`include_text` (default `true`), `max_nodes` (1..=20000, default `1000`).
+`include_text` (default `true`), `max_nodes` (1..=20000, default `1000`);
+`strudel_pattern_structure` also accepts `include_docs` (default `false`).
 
 **Output**
 - `strudel_parse_mini`: `source`, `syntax_only: true`, `patterns` (outermost
@@ -177,11 +178,21 @@ duplication of nested subtrees.
 - `strudel_pattern_structure`: `source`, `syntax_only: true`,
   `grammar_version`, `step_count`, `rest_count`, `has_polymeter`,
   `has_euclidean`, `has_choice`, `has_stack`, `has_subsequence`, `max_depth`,
-  `node_counts`, `diagnostics`, `truncated`.
+  `node_counts`, `semantic_limits`, `diagnostics`, `truncated`, and
+  `operator_docs` when `include_docs: true`.
+
+`semantic_limits` always states the explicit non-goals: no pitch or note
+identity, no timing/duration/event order, no dynamic or unknown sample
+identity, and no execution or audition. When `include_docs: true`,
+`operator_docs` maps observed `mini_*` node kinds to authoritative Atlas
+`mini_notation_operator` records (`doc_id`, `name`, `symbol`, `semantics`,
+`verification`, `sources`) via a static cross-reference table; Atlas
+`parser_mappings` are empty in `0.2.0`. Missing Atlas operator records produce
+explicit internal errors rather than silent omissions.
 
 Neither tool evaluates timing, pitch, samples, randomness or event order.
-Semantic mini-notation AST remains deferred (R-07) pending an upstream headless
-adapter.
+Semantic mini-notation AST remains deferred (R-07/R-14) pending an upstream
+headless adapter.
 
 ## `strudel_find_examples` and `strudel_api_metadata`
 

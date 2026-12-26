@@ -359,6 +359,7 @@ mod tests {
             source: source.to_owned(),
             include_text: true,
             max_nodes: 1000,
+            include_docs: false,
         }))
         .expect("mini parse succeeds");
         assert_eq!(outcome.source, source);
@@ -377,6 +378,7 @@ mod tests {
             source: "bd [hh".to_owned(),
             include_text: true,
             max_nodes: 1000,
+            include_docs: false,
         }))
         .expect("mini parse succeeds");
         assert!(!outcome.diagnostics.is_empty());

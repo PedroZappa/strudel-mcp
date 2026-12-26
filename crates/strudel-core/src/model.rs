@@ -257,6 +257,9 @@ pub struct MiniRequest {
     #[serde(default = "default_max_nodes")]
     #[schemars(range(min = 1, max = 20000))]
     pub max_nodes: u32,
+    /// Include provenance-tagged Atlas operator cross-references.
+    #[serde(default)]
+    pub include_docs: bool,
 }
 
 impl MiniRequest {

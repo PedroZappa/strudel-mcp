@@ -106,6 +106,9 @@ resources such as `strudel://session/buffer` and
 
 ## Tier 4 — Isolated runtime and semantic mini analysis (R-14)
 
+**Status:** design proposed on 2026-12-26, awaiting operator approval; see
+[`TIER4_DESIGN.md`](TIER4_DESIGN.md). No runtime code is authorized.
+
 Exploratory and gated: runtime evaluation or real-time timing analysis must
 live in a separate isolated subsystem with explicit security requirements;
 semantic mini-notation AST/timing needs a documented upstream headless adapter

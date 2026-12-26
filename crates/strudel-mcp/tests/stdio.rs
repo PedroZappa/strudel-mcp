@@ -254,7 +254,7 @@ async fn stdio_server_discovers_and_calls_tools() {
             "method": "tools/call",
             "params": {
                 "name": "strudel_pattern_structure",
-                "arguments": {"source": "bd sd [hh hh]"}
+                "arguments": {"source": "<bd hh>*2", "include_docs": true}
             }
         }),
     )
@@ -262,7 +262,21 @@ async fn stdio_server_discovers_and_calls_tools() {
     let structure = read_response(&mut stdout).await;
     let structure = &structure["result"]["structuredContent"];
     assert_eq!(structure["syntax_only"], true);
-    assert!(structure["step_count"].as_u64().unwrap_or(0) >= 4);
+    assert!(structure["step_count"].as_u64().unwrap_or(0) >= 2);
+    assert!(
+        structure["semantic_limits"]
+            .as_array()
+            .expect("limits")
+            .len()
+            >= 4
+    );
+    assert!(
+        structure["operator_docs"]
+            .as_array()
+            .expect("operator docs")
+            .iter()
+            .any(|doc| doc["doc_id"] == "operator.mini.alternate")
+    );
 
     send(
         &mut stdin,
