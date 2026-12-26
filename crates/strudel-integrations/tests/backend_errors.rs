@@ -165,6 +165,21 @@ process.stdin.on('data', (chunk) => {
 });
 "#;
 
+/// Spawn a freshly written fixture script, retrying transient ETXTBSY from
+/// the kernel/overlayfs while the executable is still settling.
+async fn start_fake_lsp(command: &str) -> Result<LspAdapter, strudel_core::IntegrationError> {
+    for _ in 0..5 {
+        match LspAdapter::new(command).await {
+            Ok(adapter) => return Ok(adapter),
+            Err(error) if error.to_string().contains("Text file busy") => {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    LspAdapter::new(command).await
+}
+
 fn fake_lsp(name: &str, capabilities: &str) -> String {
     let dir = fixture_dir(&format!("lsp-{name}"));
     write_file(&dir, "capabilities.json", capabilities);
@@ -176,7 +191,7 @@ fn fake_lsp(name: &str, capabilities: &str) -> String {
 #[tokio::test]
 async fn lsp_hover_errors_are_not_silently_dropped() {
     let command = fake_lsp("hover", r#"{"hoverProvider":true}"#);
-    let adapter = LspAdapter::new(&command).await.expect("LSP server starts");
+    let adapter = start_fake_lsp(&command).await.expect("LSP server starts");
     let error = adapter
         .explain(&analysis_request())
         .await
@@ -193,7 +208,7 @@ async fn lsp_hover_errors_are_not_silently_dropped() {
 #[tokio::test]
 async fn lsp_pull_diagnostics_without_items_is_an_error() {
     let command = fake_lsp("pull", r#"{"diagnosticProvider":{}}"#);
-    let adapter = LspAdapter::new(&command).await.expect("LSP server starts");
+    let adapter = start_fake_lsp(&command).await.expect("LSP server starts");
     let error = adapter
         .diagnostics(&analysis_request())
         .await
@@ -210,7 +225,7 @@ async fn lsp_malformed_tier2_responses_are_errors() {
         "tier2",
         r#"{"completionProvider":{},"documentSymbolProvider":true,"codeActionProvider":true}"#,
     );
-    let adapter = LspAdapter::new(&command).await.expect("LSP server starts");
+    let adapter = start_fake_lsp(&command).await.expect("LSP server starts");
     let request = analysis_request();
 
     let error = adapter
@@ -263,7 +278,7 @@ process.stdin.on('data', (chunk) => {
 });
 "#,
     );
-    let error = LspAdapter::new(&command.to_string_lossy())
+    let error = start_fake_lsp(&command.to_string_lossy())
         .await
         .err()
         .expect("missing capabilities is reported");

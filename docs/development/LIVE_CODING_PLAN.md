@@ -88,6 +88,12 @@ before implementation.
 
 ## Tier 3 — Opt-in live editor context bridge (R-13)
 
+**Status:** MCP side implemented and verified on 2026-12-26 (D-11); see
+[`../archive/R-13-2026-12-26.md`](../archive/R-13-2026-12-26.md) and
+[`SESSION_CONTEXT_HANDOFF.md`](SESSION_CONTEXT_HANDOFF.md) for the `strdl-nvim`
+writer contract. A human-visible workflow now exists, so an opt-in manual
+wizard is recommended once the Neovim writer lands.
+
 Biggest live-coding win, highest cross-project cost. Neovim publishes a bounded
 read-only snapshot (active URI, version, cursor, visual selection, diagnostics,
 selected pattern text) to a local context provider; MCP exposes dynamic

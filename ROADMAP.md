@@ -32,6 +32,8 @@ active body.
   holds the completed R-11 Tier 1 closeout.
 - [`docs/archive/R-12-2026-12-26.md`](docs/archive/R-12-2026-12-26.md)
   holds the completed R-12 Tier 2 closeout.
+- [`docs/archive/R-13-2026-12-26.md`](docs/archive/R-13-2026-12-26.md)
+  holds the completed R-13 Tier 3 closeout.
 - [`docs/archive/ROADMAP-2026-12-21.md`](docs/archive/ROADMAP-2026-12-21.md),
   [`docs/archive/PHASE-1-2026-12-21.md`](docs/archive/PHASE-1-2026-12-21.md) and
   [`docs/archive/PHASE-2-2026-12-21.md`](docs/archive/PHASE-2-2026-12-21.md),
@@ -57,13 +59,13 @@ active body.
 
 ## Current position
 
-Phases 0–6 and R-10/R-11/R-12 are closed. `v0.1.0` is released on GitHub with
-the Linux x64 binary archive; `main` since upgraded to `strudel-atlas =0.2.0`
-with official website guides and completed Tier 1. Development of Tier 2 is
-on branch `dev`. The stdio server exposes thirteen tools, a bounded Atlas
-resource namespace and eight tool-grounded prompts. Atlas, tree-sitter, the
-pinned LSP and the pinned formatter are all exercised by real integration
-tests.
+Phases 0–6 and R-10–R-13 are closed. `v0.1.0` is released on GitHub with the
+Linux x64 binary archive; `main` since upgraded to `strudel-atlas =0.2.0` with
+official website guides and completed Tier 1. Development of Tiers 2–3 is on
+branch `dev`. The stdio server exposes thirteen tools, a bounded Atlas
+resource namespace, three opt-in session context resources and nine
+tool-grounded prompts. Atlas, tree-sitter, the pinned LSP and the pinned
+formatter are all exercised by real integration tests.
 
 ## Active work
 
@@ -87,10 +89,6 @@ owning documents so a future decision does not rediscover it.
 - [ ] **R-09 — Advanced integrations (Phase 7).** Neovim live context, runtime
   integration and musical-intent analysis. Superseded by R-13/R-14 for the
   live-coding plan; not on the critical path.
-- [ ] **R-13 — Tier 3: opt-in live editor context bridge.** Bounded read-only
-  session context from `strdl-nvim` exposed as MCP resources and prompts; needs
-  ADRs in both projects and privacy/bounds review. Owner of detail:
-  `docs/development/LIVE_CODING_PLAN.md` and `AGENTS.md` §7.
 - [ ] **R-14 — Tier 4: isolated runtime and semantic mini analysis.** Separate
   security-isolated runtime subsystem and upstream headless mini adapter;
   explicit operator approval required. Owner of detail:
@@ -111,6 +109,7 @@ owning documents so a future decision does not rediscover it.
 | R-10 — Atlas 0.2.0 guide docs | 2026-12-26 | [`docs/archive/R-10-2026-12-26.md`](docs/archive/R-10-2026-12-26.md) |
 | R-11 — Tier 1 live-coding completeness | 2026-12-26 | [`docs/archive/R-11-2026-12-26.md`](docs/archive/R-11-2026-12-26.md) |
 | R-12 — Tier 2 LSP-backed tools | 2026-12-26 | [`docs/archive/R-12-2026-12-26.md`](docs/archive/R-12-2026-12-26.md) |
+| R-13 — Tier 3 live context bridge | 2026-12-26 | [`docs/archive/R-13-2026-12-26.md`](docs/archive/R-13-2026-12-26.md) |
 
 ## Guiding constraints
 

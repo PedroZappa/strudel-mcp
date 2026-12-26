@@ -1,6 +1,6 @@
-# Prompts (Phase 5, extended in Tier 1)
+# Prompts (Phase 5, extended in Tiers 1 and 3)
 
-Eight reusable workflows are exposed as MCP prompts. Each prompt is a
+Nine reusable workflows are exposed as MCP prompts. Each prompt is a
 deterministic, tool-grounded instruction template: it tells the agent which
 server tools and resources to call before answering, and explicitly forbids
 execution or claims the tools did not verify.
@@ -15,6 +15,7 @@ execution or claims the tools did not verify.
 | `explore_mini_notation` | `notation` | `strudel_parse_mini` → `strudel_pattern_structure` → `strudel://atlas/mini-notation` → `strudel_lookup` |
 | `evolve_live_pattern` | `code` | inspect/validate/diagnostics → `strudel_pattern_structure` → `strudel_find_examples` + `strudel://atlas/guides` → validate + range format |
 | `explain_guide_concept` | `idea` | `strudel_lookup` (`category: "guide"`) → `strudel://atlas/guides` → `strudel_api_metadata` → `strudel_inspect` / `strudel_parse_mini` |
+| `diagnose_live_context` | `idea` | `strudel://session/{buffer,selection,diagnostics}` → inspect/validate → lookup/complete → range format |
 
 Arguments are typed structs deriving `serde::Deserialize` and
 `schemars::JsonSchema`, so `prompts/list` publishes their schemas. Prompt text
@@ -41,7 +42,7 @@ in order; quote values containing spaces.
 ## Verification
 
 Pure prompt tests assert the catalog size, tool references, resource references,
-and the no-execution language. A stdio protocol test lists all eight prompts and
+and the no-execution language. A stdio protocol test lists all nine prompts and
 retrieves `explore_mini_notation`, checking that the returned text names
 `strudel_parse_mini`, `strudel_pattern_structure` and
 `strudel://atlas/mini-notation`.

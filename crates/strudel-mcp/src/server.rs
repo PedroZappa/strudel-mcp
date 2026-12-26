@@ -21,11 +21,29 @@ use serde_json::{Value, json};
 use strudel_core::{
     AnalysisRequest, DocQuery, DocumentationSource, FormatRequest, Formatter, IntegrationError,
     LanguageAnalyzer, MetadataRequest, MiniOutcome, MiniRequest, ParseRequest, ResourceProvider,
-    StructuredNode, SyntaxParser,
+    SessionContext, SessionContextProvider, StructuredNode, SyntaxParser,
 };
 use strudel_integrations::Limits;
 
 use crate::prompts::{CodeArgs, IdeaArgs, NotationArgs};
+
+const SESSION_RESOURCES: &[(&str, &str, &str)] = &[
+    (
+        "strudel://session/buffer",
+        "Live buffer context",
+        "Bounded active document URI, cursor and pattern excerpt from the editor",
+    ),
+    (
+        "strudel://session/selection",
+        "Live selection context",
+        "Bounded visual selection range and pattern excerpt from the editor",
+    ),
+    (
+        "strudel://session/diagnostics",
+        "Live diagnostics context",
+        "Bounded diagnostics copied from the editor snapshot",
+    ),
+];
 
 #[derive(Clone)]
 pub struct StrudelServer {
@@ -34,6 +52,7 @@ pub struct StrudelServer {
     analyzer: Arc<dyn LanguageAnalyzer>,
     formatter: Arc<dyn Formatter>,
     resources: Arc<dyn ResourceProvider>,
+    context: Arc<dyn SessionContextProvider>,
     limits: Limits,
 }
 
@@ -99,6 +118,7 @@ impl StrudelServer {
         analyzer: Arc<dyn LanguageAnalyzer>,
         formatter: Arc<dyn Formatter>,
         resources: Arc<dyn ResourceProvider>,
+        context: Arc<dyn SessionContextProvider>,
         limits: Limits,
     ) -> Self {
         Self {
@@ -107,6 +127,7 @@ impl StrudelServer {
             analyzer,
             formatter,
             resources,
+            context,
             limits,
         }
     }
@@ -220,6 +241,20 @@ impl StrudelServer {
         vec![PromptMessage::new_text(
             Role::User,
             crate::prompts::explain_guide_concept(&args),
+        )]
+    }
+
+    #[prompt(
+        name = "diagnose_live_context",
+        description = "Use opt-in live editor context to diagnose or refine a pattern"
+    )]
+    async fn diagnose_live_context(
+        &self,
+        Parameters(args): Parameters<IdeaArgs>,
+    ) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            crate::prompts::diagnose_live_context(&args),
         )]
     }
 }
@@ -478,7 +513,7 @@ impl ServerHandler for StrudelServer {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListResourcesResult, McpError> {
-        let resources = self
+        let mut resources: Vec<Resource> = self
             .resources
             .list()
             .await
@@ -493,6 +528,13 @@ impl ServerHandler for StrudelServer {
                     )
             })
             .collect();
+        for (uri, name, description) in SESSION_RESOURCES {
+            resources.push(
+                Resource::new((*uri).to_owned(), (*name).to_owned())
+                    .with_description((*description).to_owned())
+                    .with_mime_type("application/json"),
+            );
+        }
         Ok(ListResourcesResult::with_all_items(resources))
     }
 
@@ -501,21 +543,32 @@ impl ServerHandler for StrudelServer {
         request: ReadResourceRequestParams,
         _context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, McpError> {
-        match self.resources.read(&request.uri).await {
-            Ok(Some(body)) => Ok(ReadResourceResponse::Complete(ReadResourceResult::new(
-                vec![
-                    ResourceContents::text(body.text, &request.uri).with_mime_type(
-                        body.mime_type
-                            .unwrap_or_else(|| "application/json".to_owned()),
-                    ),
-                ],
-            ))),
-            Ok(None) => Err(McpError::resource_not_found(
-                "resource_not_found",
-                Some(json!({"uri": request.uri})),
-            )),
-            Err(error) => Err(McpError::internal_error(error.to_string(), None)),
-        }
+        let text = if SESSION_RESOURCES
+            .iter()
+            .any(|(uri, _, _)| *uri == request.uri)
+        {
+            let snapshot = self.context.read().await.map_err(|error| {
+                McpError::internal_error(
+                    format!("{error} (set STRUDEL_MCP_CONTEXT_FILE and enable editor.mcp.context)"),
+                    None,
+                )
+            })?;
+            session_resource(&request.uri, &snapshot).to_string()
+        } else {
+            match self.resources.read(&request.uri).await {
+                Ok(Some(body)) => body.text,
+                Ok(None) => {
+                    return Err(McpError::resource_not_found(
+                        "resource_not_found",
+                        Some(json!({"uri": request.uri})),
+                    ));
+                }
+                Err(error) => return Err(McpError::internal_error(error.to_string(), None)),
+            }
+        };
+        Ok(ReadResourceResponse::Complete(ReadResourceResult::new(
+            vec![ResourceContents::text(text, &request.uri).with_mime_type("application/json")],
+        )))
     }
 
     async fn list_resource_templates(
@@ -541,6 +594,44 @@ fn map_error(error: IntegrationError) -> Result<CallToolResult, McpError> {
             result.structured_content = Some(value);
             Ok(result)
         }
+    }
+}
+
+/// Project an allow-listed context snapshot into one bounded session resource.
+fn session_resource(uri: &str, context: &SessionContext) -> Value {
+    let common = json!({
+        "uri": context.uri,
+        "version": context.version,
+        "language_id": context.language_id,
+        "captured_at_ms": context.captured_at_ms,
+        "source": "editor-context",
+    });
+    match uri {
+        "strudel://session/buffer" => json!({
+            "uri": common["uri"],
+            "version": common["version"],
+            "language_id": common["language_id"],
+            "cursor": context.cursor,
+            "pattern_excerpt": context.pattern_excerpt,
+            "captured_at_ms": common["captured_at_ms"],
+            "resource": uri,
+        }),
+        "strudel://session/selection" => json!({
+            "uri": common["uri"],
+            "version": common["version"],
+            "selection": context.selection,
+            "pattern_excerpt": context.pattern_excerpt,
+            "captured_at_ms": common["captured_at_ms"],
+            "resource": uri,
+        }),
+        "strudel://session/diagnostics" => json!({
+            "uri": common["uri"],
+            "version": common["version"],
+            "diagnostics": context.diagnostics,
+            "captured_at_ms": common["captured_at_ms"],
+            "resource": uri,
+        }),
+        _ => common,
     }
 }
 
@@ -614,11 +705,15 @@ mod tests {
     use rmcp::handler::server::wrapper::Parameters;
     use serde_json::json;
     use strudel_core::{
-        AnalysisRequest, DocQuery, FormatRequest, MetadataRequest, MiniRequest, ParseRequest,
+        AnalysisRequest, BoxFuture, ContextLocation, DocQuery, FormatRequest, IntegrationError,
+        MetadataRequest, MiniRequest, ParseRequest, SessionContext, SessionContextProvider,
     };
     use strudel_integrations::{
         AtlasAdapter, Limits, TreeSitterParser, UnavailableFormatter, UnavailableLanguageAnalyzer,
+        UnavailableSessionContext,
     };
+
+    use super::session_resource;
 
     use super::StrudelServer;
 
@@ -631,8 +726,82 @@ mod tests {
             Arc::new(UnavailableLanguageAnalyzer::new("test stub")),
             Arc::new(UnavailableFormatter::new("test stub")),
             atlas,
+            Arc::new(UnavailableSessionContext::new("context disabled")),
             limits,
         )
+    }
+
+    fn server_with_context(context: SessionContext) -> StrudelServer {
+        let limits = Limits::default();
+        let atlas = Arc::new(AtlasAdapter::new(limits.clone()).expect("load atlas"));
+        struct StaticContext(SessionContext);
+        impl SessionContextProvider for StaticContext {
+            fn read<'a>(&'a self) -> BoxFuture<'a, Result<SessionContext, IntegrationError>> {
+                let value = self.0.clone();
+                Box::pin(async move { Ok(value) })
+            }
+        }
+        StrudelServer::new(
+            atlas.clone(),
+            Arc::new(TreeSitterParser::new(limits.clone())),
+            Arc::new(UnavailableLanguageAnalyzer::new("test stub")),
+            Arc::new(UnavailableFormatter::new("test stub")),
+            atlas,
+            Arc::new(StaticContext(context)),
+            limits,
+        )
+    }
+
+    #[test]
+    fn session_resources_project_only_allow_listed_fields() {
+        let context = SessionContext {
+            uri: "file:///live.strdl".to_owned(),
+            version: 3,
+            language_id: "strudel".to_owned(),
+            cursor: ContextLocation {
+                line: 1,
+                utf16_column: 4,
+            },
+            selection: None,
+            pattern_excerpt: "s(\"bd sd\")".to_owned(),
+            diagnostics: Vec::new(),
+            captured_at_ms: 1234,
+        };
+        let buffer = session_resource("strudel://session/buffer", &context);
+        assert_eq!(buffer["cursor"]["line"], 1);
+        assert_eq!(buffer["pattern_excerpt"], "s(\"bd sd\")");
+        assert!(buffer.get("diagnostics").is_none());
+        let diagnostics = session_resource("strudel://session/diagnostics", &context);
+        assert_eq!(diagnostics["uri"], "file:///live.strdl");
+        assert!(diagnostics["diagnostics"].as_array().is_some());
+        assert!(diagnostics.get("pattern_excerpt").is_none());
+    }
+
+    #[tokio::test]
+    async fn context_provider_is_wired_into_the_server() {
+        let context = SessionContext {
+            uri: "file:///live.strdl".to_owned(),
+            version: 2,
+            language_id: "strudel".to_owned(),
+            cursor: ContextLocation {
+                line: 0,
+                utf16_column: 0,
+            },
+            selection: None,
+            pattern_excerpt: "note(\"c3\")".to_owned(),
+            diagnostics: Vec::new(),
+            captured_at_ms: 1,
+        };
+        assert_eq!(
+            server_with_context(context.clone())
+                .context
+                .read()
+                .await
+                .expect("context available"),
+            context
+        );
+        let error = server().context.read().await.expect_err("context disabled");
+        assert!(matches!(error, IntegrationError::BackendUnavailable { .. }));
     }
 
     #[tokio::test]

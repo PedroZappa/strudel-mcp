@@ -145,12 +145,30 @@ pub fn explain_guide_concept(args: &IdeaArgs) -> String {
     )
 }
 
+/// `diagnose_live_context` text for opt-in editor context workflows.
+pub fn diagnose_live_context(args: &IdeaArgs) -> String {
+    format!(
+        "Using the live editor context, help with this request: {}\n\nWorkflow:\n\
+         1. Read strudel://session/buffer and strudel://session/selection for \
+         the active URI, cursor, selection and bounded pattern excerpt.\n\
+         2. Read strudel://session/diagnostics for editor-reported issues.\n\
+         3. Call strudel_inspect or strudel_parse_mini on the excerpt, and \
+         strudel_validate/strudel_diagnostics on a complete source if available.\n\
+         4. Call strudel_lookup or strudel_api_metadata before citing a name, \
+         and strudel_complete when suggesting a replacement.\n\
+         5. Propose the smallest edit and use strudel_format with a UTF-16 \
+         range when targeting a selection. Do not execute or audition code, \
+         and do not claim runtime behavior.",
+        args.idea
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        CodeArgs, IdeaArgs, NotationArgs, create_pattern, debug_pattern, evolve_live_pattern,
-        explain_code, explain_guide_concept, explore_mini_notation, optimize_expression,
-        translate_idea,
+        CodeArgs, IdeaArgs, NotationArgs, create_pattern, debug_pattern, diagnose_live_context,
+        evolve_live_pattern, explain_code, explain_guide_concept, explore_mini_notation,
+        optimize_expression, translate_idea,
     };
 
     fn code_args() -> CodeArgs {
@@ -178,8 +196,11 @@ mod tests {
             explain_guide_concept(&IdeaArgs {
                 idea: "polymeter".to_owned(),
             }),
+            diagnose_live_context(&IdeaArgs {
+                idea: "fix the pattern under my cursor".to_owned(),
+            }),
         ];
-        assert_eq!(prompts.len(), 8);
+        assert_eq!(prompts.len(), 9);
         for prompt in prompts {
             assert!(prompt.contains("strudel_"), "prompt is not tool-grounded");
             assert!(prompt.contains("Do not execute") || prompt.contains("Do not claim"));
@@ -208,6 +229,13 @@ mod tests {
         assert!(guide.contains("strudel://atlas/guides"));
         assert!(guide.contains("strudel_api_metadata"));
         assert!(guide.contains("attribution"));
+        let live = diagnose_live_context(&IdeaArgs {
+            idea: "tighten the rhythm".to_owned(),
+        });
+        assert!(live.contains("strudel://session/buffer"));
+        assert!(live.contains("strudel://session/selection"));
+        assert!(live.contains("strudel://session/diagnostics"));
+        assert!(live.contains("strudel_complete"));
     }
 
     #[test]

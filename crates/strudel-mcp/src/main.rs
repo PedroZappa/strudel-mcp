@@ -2,9 +2,10 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use rmcp::{ServiceExt, transport::stdio};
+use strudel_core::SessionContextProvider;
 use strudel_integrations::{
-    AtlasAdapter, BackendConfig, FormatterAdapter, LspAdapter, TreeSitterParser,
-    UnavailableFormatter, UnavailableLanguageAnalyzer,
+    AtlasAdapter, BackendConfig, FileContextProvider, FormatterAdapter, LspAdapter,
+    TreeSitterParser, UnavailableFormatter, UnavailableLanguageAnalyzer, UnavailableSessionContext,
 };
 use strudel_mcp::server::StrudelServer;
 use tracing::warn;
@@ -70,7 +71,22 @@ async fn main() -> Result<()> {
             )),
         };
 
-    let server = StrudelServer::new(atlas.clone(), syntax, analyzer, formatter, atlas, limits);
+    let context: Arc<dyn SessionContextProvider> = match &config.context_file {
+        Some(path) => Arc::new(FileContextProvider::new(path.clone())),
+        None => Arc::new(UnavailableSessionContext::new(
+            "context_file not configured; set STRUDEL_MCP_CONTEXT_FILE and enable editor.mcp.context",
+        )),
+    };
+
+    let server = StrudelServer::new(
+        atlas.clone(),
+        syntax,
+        analyzer,
+        formatter,
+        atlas,
+        context,
+        limits,
+    );
     let service = server
         .serve(stdio())
         .await

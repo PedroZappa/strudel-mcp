@@ -359,6 +359,7 @@ async fn stdio_server_discovers_and_calls_tools() {
         "explore_mini_notation",
         "evolve_live_pattern",
         "explain_guide_concept",
+        "diagnose_live_context",
     ] {
         assert!(
             prompt_names.contains(&expected),
@@ -506,6 +507,106 @@ async fn stdio_server_exposes_guide_resources_and_manifest_version() {
             .expect("examples")
             .is_empty()
     );
+
+    drop(stdin);
+    let _ = child.kill().await;
+}
+
+#[tokio::test]
+async fn stdio_server_reads_opt_in_session_context_resources() {
+    use std::{
+        fs,
+        process::id,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+
+    let now_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock")
+        .as_millis() as u64;
+    let path = std::env::temp_dir().join(format!("strudel-mcp-stdio-ctx-{}-{now_ms}", id()));
+    let snapshot = json!({
+        "uri": "file:///live.strdl",
+        "version": 4,
+        "language_id": "strudel",
+        "cursor": {"line": 0, "utf16_column": 11},
+        "selection": null,
+        "pattern_excerpt": "s(\"bd sd\")",
+        "diagnostics": [],
+        "captured_at_ms": now_ms,
+    });
+    fs::write(&path, snapshot.to_string()).expect("write context snapshot");
+
+    let child = Command::new(env!("CARGO_BIN_EXE_strudel-mcp"))
+        .env("STRUDEL_MCP_CONTEXT_FILE", &path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn strudel-mcp");
+    let mut child = child;
+    let mut stdin = child.stdin.take().expect("child stdin");
+    let mut stdout = BufReader::new(child.stdout.take().expect("child stdout"));
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "test-client", "version": "1.0.0"}
+            }
+        }),
+    )
+    .await;
+    read_response(&mut stdout).await;
+    send(
+        &mut stdin,
+        json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+    )
+    .await;
+
+    send(
+        &mut stdin,
+        json!({"jsonrpc": "2.0", "id": 2, "method": "resources/list", "params": {}}),
+    )
+    .await;
+    let listed = read_response(&mut stdout).await;
+    let uris: Vec<&str> = listed["result"]["resources"]
+        .as_array()
+        .expect("resources")
+        .iter()
+        .map(|item| item["uri"].as_str().expect("uri"))
+        .collect();
+    for expected in [
+        "strudel://session/buffer",
+        "strudel://session/selection",
+        "strudel://session/diagnostics",
+    ] {
+        assert!(uris.contains(&expected), "missing {expected}");
+    }
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "resources/read",
+            "params": {"uri": "strudel://session/buffer"}
+        }),
+    )
+    .await;
+    let read = read_response(&mut stdout).await;
+    let text = read["result"]["contents"][0]["text"]
+        .as_str()
+        .expect("resource text");
+    let value: Value = serde_json::from_str(text).expect("resource JSON");
+    assert_eq!(value["uri"], "file:///live.strdl");
+    assert_eq!(value["cursor"]["utf16_column"], 11);
+    assert_eq!(value["pattern_excerpt"], "s(\"bd sd\")");
 
     drop(stdin);
     let _ = child.kill().await;

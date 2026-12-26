@@ -5,6 +5,7 @@
 
 pub mod atlas;
 pub mod config;
+pub mod context;
 pub mod formatter;
 pub mod lsp;
 mod offsets;
@@ -12,6 +13,7 @@ pub mod tree_sitter;
 
 pub use atlas::AtlasAdapter;
 pub use config::{BackendConfig, Limits};
+pub use context::{FileContextProvider, UnavailableSessionContext};
 pub use formatter::{FormatterAdapter, UnavailableFormatter};
 pub use lsp::{LspAdapter, UnavailableLanguageAnalyzer};
 pub use tree_sitter::TreeSitterParser;

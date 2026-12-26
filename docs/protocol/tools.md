@@ -261,7 +261,19 @@ strudel://atlas/samples
 strudel://atlas/tonal
 strudel://atlas/protocols
 strudel://atlas/entities/{id}     (template)
+strudel://session/buffer
+strudel://session/selection
+strudel://session/diagnostics
 ```
+
+Session resources are opt-in and read from the allow-listed snapshot file
+configured by `STRUDEL_MCP_CONTEXT_FILE` (see
+[`SESSION_CONTEXT_HANDOFF.md`](../development/SESSION_CONTEXT_HANDOFF.md)).
+They expose only `uri`, `version`, `language_id`, `cursor`, `selection`,
+`pattern_excerpt` (≤ 16 KB), `diagnostics` (≤ 50), `captured_at_ms` and
+`source: "editor-context"`. Missing, stale (> 30 s), malformed or unknown
+fields produce explicit errors — never empty results. No other files are
+read, and no code is executed.
 
 Reads are targeted and bounded: domain resources return compact summaries
 limited by `max_search_limit`, and the entity template returns one full record.

@@ -245,6 +245,34 @@ publication.
 **Consequences.** No source archive is needed for the first release. Legal review
 remains a release gate, not a development blocker.
 
+## D-11 — Opt-in live editor context bridge
+
+**Context.** AI agents using MCP cannot see the active Strudel buffer, cursor,
+selection or editor diagnostics. AGENTS.md §7 and ROADMAP R-13 call for an
+optional live context bridge, while §9 forbids arbitrary code execution,
+unnecessary filesystem access and unexpected network requests.
+
+**Options.**
+1. Bounded, opt-in snapshot file written atomically by `strdl-nvim` and read
+   from a single configured path (`STRUDEL_MCP_CONTEXT_FILE`).
+2. Custom client→server JSON-RPC notifications over the existing stdio session.
+3. Separate local context daemon over a Unix socket.
+
+**Decision (operator, 2026-12-26).** Option 1. `strdl-nvim` writes an
+allow-listed JSON snapshot when `editor.mcp.context.enable = true` (default
+off); `strudel-mcp` reads only the explicitly configured path on demand.
+
+**Consequences.** The server stays editor-independent, stdio-only and
+dependency-free for context; no custom MCP method or daemon is needed.
+`SessionContext` uses `deny_unknown_fields`, a 16 KB excerpt bound, 50
+diagnostics, a 64 KB snapshot bound and a 30-second freshness TTL. Missing,
+stale, malformed or unknown-field snapshots return explicit
+`backend_unavailable` / `backend_failed` errors rather than empty results.
+Session resources are `strudel://session/{buffer,selection,diagnostics}`.
+Neovim keeps its LSP authoritative; the companion writer spec is in
+`docs/development/SESSION_CONTEXT_HANDOFF.md` and needs a new ADR in
+`strdl-nvim` per ADR-0064.
+
 ## Decision status
 
 | ID | Affects phase | Status |
@@ -259,3 +287,4 @@ remains a release gate, not a development blocker.
 | D-08 | 6 | Resolved upstream: source catalog has AGPL-3.0-or-later and attribution |
 | D-09 | 6 | Resolved: pinned `strudel-atlas =0.1.0` from crates.io; clean-checkout build verified |
 | D-10 | 6 | Resolved: public repository as source offer; operator cleared the release on 2026-12-26 |
+| D-11 | 7 | Decided: opt-in bounded snapshot file for live editor context |

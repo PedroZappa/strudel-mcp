@@ -7,6 +7,12 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
 ### Added
 
+- Tier 3 opt-in live editor context bridge (R-13, D-11): bounded snapshot
+  provider reading only `STRUDEL_MCP_CONTEXT_FILE`, three session resources
+  (`strudel://session/{buffer,selection,diagnostics}`), and the
+  `diagnose_live_context` prompt. Allow-listed fields, 64 KB/16 KB/50-item
+  bounds, 30-second TTL and explicit unavailable/stale/malformed errors;
+  companion writer spec in `docs/development/SESSION_CONTEXT_HANDOFF.md`.
 - Tier 2 LSP-backed tools (R-12): `strudel_complete`, `strudel_symbols` and
   `strudel_code_actions` behind `LanguageAnalyzer`, bounded by
   `max_search_limit` with explicit `truncated` flags; code actions report

@@ -6,7 +6,7 @@ use crate::{
         AnalysisRequest, CodeActionOutcome, CompletionOutcome, DocEntry, DocHit, DocQuery,
         ExampleRef, Explanation, FormatCheck, FormatOutcome, FormatRequest, MiniAnalysis,
         MiniAnalysisRequest, MiniOutcome, MiniRequest, ParseOutcome, ParseRequest, ResourceBody,
-        ResourceDescriptor, SymbolOutcome,
+        ResourceDescriptor, SessionContext, SymbolOutcome,
     },
 };
 
@@ -131,6 +131,11 @@ pub trait ResourceProvider: Send + Sync {
         &'a self,
         uri: &'a str,
     ) -> BoxFuture<'a, Result<Option<ResourceBody>, IntegrationError>>;
+}
+
+/// Read-only provider for bounded live editor context snapshots.
+pub trait SessionContextProvider: Send + Sync {
+    fn read<'a>(&'a self) -> BoxFuture<'a, Result<SessionContext, IntegrationError>>;
 }
 
 /// Reserved for a future upstream headless mini-notation adapter.

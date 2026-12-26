@@ -333,6 +333,79 @@ pub struct AnalysisRequest {
     pub position: Option<SourceLocation>,
 }
 
+/// Bounded editor cursor or range location (UTF-16, LSP-style).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ContextLocation {
+    pub line: u32,
+    pub utf16_column: u32,
+}
+
+/// One bounded editor diagnostic copied into a context snapshot.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ContextDiagnostic {
+    pub severity: String,
+    pub code: String,
+    pub message: String,
+}
+
+/// Allow-listed, bounded live editor context snapshot.
+///
+/// `deny_unknown_fields` prevents callers from slipping secrets or arbitrary
+/// buffer content into a session context file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SessionContext {
+    pub uri: String,
+    pub version: i64,
+    pub language_id: String,
+    pub cursor: ContextLocation,
+    #[serde(default)]
+    pub selection: Option<SourceRange>,
+    /// Bounded excerpt chosen by the editor, typically the active line or selection.
+    pub pattern_excerpt: String,
+    #[serde(default)]
+    pub diagnostics: Vec<ContextDiagnostic>,
+    /// Unix epoch milliseconds when the snapshot was captured.
+    pub captured_at_ms: u64,
+}
+
+impl SessionContext {
+    /// Validate the snapshot against privacy and size bounds.
+    pub fn validate(
+        &self,
+        max_excerpt_bytes: usize,
+        max_diagnostics: usize,
+    ) -> Result<(), IntegrationError> {
+        if self.uri.trim().is_empty() || !self.uri.contains("://") {
+            return Err(IntegrationError::invalid_input(
+                "context uri must be an absolute URI",
+            ));
+        }
+        if self.version < 0 {
+            return Err(IntegrationError::invalid_input(
+                "context version must be non-negative",
+            ));
+        }
+        if self.language_id.trim().is_empty() {
+            return Err(IntegrationError::invalid_input(
+                "context language_id must not be empty",
+            ));
+        }
+        if self.pattern_excerpt.len() > max_excerpt_bytes {
+            return Err(IntegrationError::invalid_input(format!(
+                "context pattern_excerpt exceeds {max_excerpt_bytes} bytes"
+            )));
+        }
+        if self.diagnostics.len() > max_diagnostics {
+            return Err(IntegrationError::invalid_input(format!(
+                "context diagnostics exceed {max_diagnostics} items"
+            )));
+        }
+        Ok(())
+    }
+}
+
 /// One bounded LSP completion candidate.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct CompletionItem {

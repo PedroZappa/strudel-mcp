@@ -53,6 +53,8 @@ pub struct BackendConfig {
     pub node_runtime: Option<String>,
     /// JavaScript bridge script for the formatter.
     pub formatter_bridge: Option<PathBuf>,
+    /// Optional allow-listed live editor context snapshot file.
+    pub context_file: Option<PathBuf>,
     pub limits: Limits,
 }
 
@@ -71,6 +73,7 @@ impl Default for BackendConfig {
             formatter_bridge: Some(
                 PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/formatter_bridge.js"),
             ),
+            context_file: None,
             limits: Limits::default(),
         }
     }
@@ -94,6 +97,11 @@ impl BackendConfig {
             && bridge.as_os_str().is_empty()
         {
             return Err("formatter_bridge must not be empty when set".to_owned());
+        }
+        if let Some(context) = &self.context_file
+            && context.as_os_str().is_empty()
+        {
+            return Err("context_file must not be empty when set".to_owned());
         }
         Ok(())
     }
@@ -142,6 +150,9 @@ impl BackendConfig {
         }
         if let Some(value) = string("STRUDEL_MCP_ATLAS_DATA_ROOT")? {
             self.atlas_data_root = Some(PathBuf::from(value));
+        }
+        if let Some(value) = string("STRUDEL_MCP_CONTEXT_FILE")? {
+            self.context_file = Some(PathBuf::from(value));
         }
         if let Some(value) = limit("STRUDEL_MCP_MAX_SOURCE_BYTES")? {
             self.limits.max_source_bytes = value;
@@ -204,6 +215,7 @@ mod tests {
             ("STRUDEL_MCP_LSP_COMMAND", "/opt/strudel-lsp-server"),
             ("STRUDEL_MCP_NODE_RUNTIME", "/opt/node"),
             ("STRUDEL_MCP_FORMATTER_BRIDGE", "/opt/bridge.js"),
+            ("STRUDEL_MCP_CONTEXT_FILE", "/tmp/strdl-context.json"),
             ("STRUDEL_MCP_MAX_NODES", "250"),
         ]);
         config
@@ -217,6 +229,10 @@ mod tests {
         assert_eq!(
             config.formatter_bridge.as_deref(),
             Some(std::path::Path::new("/opt/bridge.js"))
+        );
+        assert_eq!(
+            config.context_file.as_deref(),
+            Some(std::path::Path::new("/tmp/strdl-context.json"))
         );
         assert_eq!(config.limits.max_nodes, 250);
         assert_eq!(config.validate(), Ok(()));
