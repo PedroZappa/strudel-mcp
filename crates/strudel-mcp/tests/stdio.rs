@@ -99,6 +99,9 @@ async fn stdio_server_discovers_and_calls_tools() {
         "strudel_api_metadata",
         "strudel_parse_mini",
         "strudel_pattern_structure",
+        "strudel_complete",
+        "strudel_symbols",
+        "strudel_code_actions",
     ] {
         assert!(names.contains(&expected), "missing tool {expected}");
     }
@@ -260,6 +263,33 @@ async fn stdio_server_discovers_and_calls_tools() {
     let structure = &structure["result"]["structuredContent"];
     assert_eq!(structure["syntax_only"], true);
     assert!(structure["step_count"].as_u64().unwrap_or(0) >= 4);
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 15,
+            "method": "tools/call",
+            "params": {
+                "name": "strudel_complete",
+                "arguments": {
+                    "uri": "file:///stdio.strdl",
+                    "source": "note(\"c3\").g",
+                    "version": 1,
+                    "position": {"line": 0, "utf16_column": 13}
+                }
+            }
+        }),
+    )
+    .await;
+    let completed = read_response(&mut stdout).await;
+    assert!(
+        completed["result"]["structuredContent"]["items"]
+            .as_array()
+            .expect("completion array")
+            .iter()
+            .any(|item| item["label"] == "gain")
+    );
 
     send(
         &mut stdin,

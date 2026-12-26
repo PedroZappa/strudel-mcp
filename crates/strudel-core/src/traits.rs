@@ -3,9 +3,10 @@ use std::{future::Future, pin::Pin};
 use crate::{
     error::IntegrationError,
     model::{
-        AnalysisRequest, DocEntry, DocHit, DocQuery, ExampleRef, Explanation, FormatCheck,
-        FormatOutcome, FormatRequest, MiniAnalysis, MiniAnalysisRequest, MiniOutcome, MiniRequest,
-        ParseOutcome, ParseRequest, ResourceBody, ResourceDescriptor,
+        AnalysisRequest, CodeActionOutcome, CompletionOutcome, DocEntry, DocHit, DocQuery,
+        ExampleRef, Explanation, FormatCheck, FormatOutcome, FormatRequest, MiniAnalysis,
+        MiniAnalysisRequest, MiniOutcome, MiniRequest, ParseOutcome, ParseRequest, ResourceBody,
+        ResourceDescriptor, SymbolOutcome,
     },
 };
 
@@ -68,6 +69,45 @@ pub trait LanguageAnalyzer: Send + Sync {
         &'a self,
         request: &'a AnalysisRequest,
     ) -> BoxFuture<'a, Result<Vec<Explanation>, IntegrationError>>;
+
+    /// Bounded position-aware completions.
+    fn complete<'a>(
+        &'a self,
+        _request: &'a AnalysisRequest,
+    ) -> BoxFuture<'a, Result<CompletionOutcome, IntegrationError>> {
+        Box::pin(async {
+            Err(IntegrationError::unsupported(
+                "complete",
+                "analyzer does not provide completion",
+            ))
+        })
+    }
+
+    /// Bounded document symbol outline.
+    fn document_symbols<'a>(
+        &'a self,
+        _request: &'a AnalysisRequest,
+    ) -> BoxFuture<'a, Result<SymbolOutcome, IntegrationError>> {
+        Box::pin(async {
+            Err(IntegrationError::unsupported(
+                "document_symbols",
+                "analyzer does not provide document symbols",
+            ))
+        })
+    }
+
+    /// Bounded code action summaries; never applies edits.
+    fn code_actions<'a>(
+        &'a self,
+        _request: &'a AnalysisRequest,
+    ) -> BoxFuture<'a, Result<CodeActionOutcome, IntegrationError>> {
+        Box::pin(async {
+            Err(IntegrationError::unsupported(
+                "code_actions",
+                "analyzer does not provide code actions",
+            ))
+        })
+    }
 }
 
 /// Source formatting delegated to strudel-formatter.

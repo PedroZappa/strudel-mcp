@@ -7,6 +7,10 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
 ### Added
 
+- Tier 2 LSP-backed tools (R-12): `strudel_complete`, `strudel_symbols` and
+  `strudel_code_actions` behind `LanguageAnalyzer`, bounded by
+  `max_search_limit` with explicit `truncated` flags; code actions report
+  summaries only and never apply edits. Neovim keeps its LSP authoritative.
 - Tier 1 live-coding completeness (R-11): `strudel_find_examples`,
   `strudel_api_metadata`, syntax-only `strudel_parse_mini` and
   `strudel_pattern_structure` from the existing tree-sitter mini CST,

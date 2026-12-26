@@ -4,8 +4,9 @@ use std::{collections::HashMap, process::Stdio, time::Duration};
 
 use serde_json::{Value, json};
 use strudel_core::{
-    AnalysisRequest, BoxFuture, Diagnostic, DiagnosticSource, Explanation, IntegrationError,
-    LanguageAnalyzer, Severity,
+    AnalysisRequest, BoxFuture, CodeActionInfo, CodeActionOutcome, CompletionItem,
+    CompletionOutcome, Diagnostic, DiagnosticSource, Explanation, IntegrationError,
+    LanguageAnalyzer, Severity, SourceLocation, SourceRange, SymbolInfo, SymbolOutcome,
 };
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
@@ -362,6 +363,276 @@ impl LanguageAnalyzer for LspAdapter {
             Ok(explanations)
         })
     }
+
+    fn complete<'a>(
+        &'a self,
+        request: &'a AnalysisRequest,
+    ) -> BoxFuture<'a, Result<CompletionOutcome, IntegrationError>> {
+        Box::pin(async move {
+            let mut inner = self.inner.lock().await;
+            if inner.capabilities.get("completionProvider").is_none() {
+                return Err(IntegrationError::unsupported(
+                    "complete",
+                    "server does not advertise completionProvider",
+                ));
+            }
+            inner.open(request).await?;
+            let result = inner
+                .call(
+                    "textDocument/completion",
+                    json!({
+                        "textDocument": {"uri": request.uri},
+                        "position": Inner::position(request),
+                    }),
+                )
+                .await;
+            let close = inner.close(&request.uri).await;
+            let result = result?;
+            close?;
+            let raw = if let Some(items) = result.as_array() {
+                items
+            } else if let Some(items) = result["items"].as_array() {
+                items
+            } else {
+                return Err(backend_failed("completion response missing 'items' array"));
+            };
+            let limit = self.max_items();
+            let truncated = raw.len() > limit;
+            let items = raw
+                .iter()
+                .take(limit)
+                .map(|item| CompletionItem {
+                    label: item["label"]
+                        .as_str()
+                        .unwrap_or("unnamed completion")
+                        .to_owned(),
+                    kind: item["kind"]
+                        .as_u64()
+                        .map(|kind| completion_kind(kind).to_owned()),
+                    detail: item["detail"].as_str().map(str::to_owned),
+                    documentation: item.get("documentation").and_then(hover_text),
+                    deprecated: item["deprecated"].as_bool().unwrap_or(false),
+                    replacement: item["textEdit"]["range"].as_object().and_then(map_range),
+                })
+                .collect();
+            Ok(CompletionOutcome {
+                items,
+                truncated,
+                is_incomplete: result["isIncomplete"].as_bool().unwrap_or(false),
+            })
+        })
+    }
+
+    fn document_symbols<'a>(
+        &'a self,
+        request: &'a AnalysisRequest,
+    ) -> BoxFuture<'a, Result<SymbolOutcome, IntegrationError>> {
+        Box::pin(async move {
+            let mut inner = self.inner.lock().await;
+            if inner.capabilities.get("documentSymbolProvider").is_none() {
+                return Err(IntegrationError::unsupported(
+                    "document_symbols",
+                    "server does not advertise documentSymbolProvider",
+                ));
+            }
+            inner.open(request).await?;
+            let result = inner
+                .call(
+                    "textDocument/documentSymbol",
+                    json!({"textDocument": {"uri": request.uri}}),
+                )
+                .await;
+            let close = inner.close(&request.uri).await;
+            let result = result?;
+            close?;
+            let raw = result
+                .as_array()
+                .ok_or_else(|| backend_failed("documentSymbol response missing symbol array"))?;
+            let limit = self.max_items();
+            let mut symbols = Vec::new();
+            let mut truncated = false;
+            collect_symbols(raw, 0, limit, &mut symbols, &mut truncated);
+            Ok(SymbolOutcome { symbols, truncated })
+        })
+    }
+
+    fn code_actions<'a>(
+        &'a self,
+        request: &'a AnalysisRequest,
+    ) -> BoxFuture<'a, Result<CodeActionOutcome, IntegrationError>> {
+        Box::pin(async move {
+            let mut inner = self.inner.lock().await;
+            if inner.capabilities.get("codeActionProvider").is_none() {
+                return Err(IntegrationError::unsupported(
+                    "code_actions",
+                    "server does not advertise codeActionProvider",
+                ));
+            }
+            inner.open(request).await?;
+            let position = Inner::position(request);
+            let result = inner
+                .call(
+                    "textDocument/codeAction",
+                    json!({
+                        "textDocument": {"uri": request.uri},
+                        "range": {"start": position, "end": position},
+                        "context": {"diagnostics": []},
+                    }),
+                )
+                .await;
+            let close = inner.close(&request.uri).await;
+            let result = result?;
+            close?;
+            let raw = result
+                .as_array()
+                .ok_or_else(|| backend_failed("codeAction response missing action array"))?;
+            let limit = self.max_items();
+            let truncated = raw.len() > limit;
+            let actions = raw
+                .iter()
+                .take(limit)
+                .map(|item| CodeActionInfo {
+                    title: item["title"]
+                        .as_str()
+                        .unwrap_or("unnamed code action")
+                        .to_owned(),
+                    kind: item["kind"].as_str().map(str::to_owned),
+                    diagnostics: item["diagnostics"]
+                        .as_array()
+                        .map(|items| {
+                            items
+                                .iter()
+                                .map(|d| d["message"].as_str().unwrap_or("diagnostic").to_owned())
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                    edit_count: edit_count(item),
+                })
+                .collect();
+            Ok(CodeActionOutcome { actions, truncated })
+        })
+    }
+}
+
+impl LspAdapter {
+    fn max_items(&self) -> usize {
+        // Bounded by the existing search ceiling; no extra config knob needed.
+        50
+    }
+}
+
+fn map_range(value: &serde_json::Map<String, Value>) -> Option<SourceRange> {
+    Some(SourceRange {
+        start: SourceLocation {
+            line: value["start"]["line"].as_u64()? as u32,
+            utf16_column: value["start"]["character"].as_u64()? as u32,
+        },
+        end: SourceLocation {
+            line: value["end"]["line"].as_u64()? as u32,
+            utf16_column: value["end"]["character"].as_u64()? as u32,
+        },
+    })
+}
+
+fn completion_kind(kind: u64) -> &'static str {
+    match kind {
+        1 => "text",
+        2 => "method",
+        3 => "function",
+        4 => "constructor",
+        5 => "field",
+        6 => "variable",
+        7 => "class",
+        9 => "property",
+        10 => "unit",
+        11 => "value",
+        12 => "enum",
+        13 => "keyword",
+        14 => "snippet",
+        15 => "color",
+        16 => "file",
+        17 => "reference",
+        18 => "folder",
+        19 => "enum_member",
+        20 => "constant",
+        21 => "struct",
+        22 => "event",
+        23 => "operator",
+        24 => "type_parameter",
+        _ => "unknown",
+    }
+}
+
+fn symbol_kind(kind: u64) -> &'static str {
+    match kind {
+        1 => "file",
+        2 => "module",
+        3 => "namespace",
+        4 => "package",
+        5 => "class",
+        6 => "method",
+        7 => "property",
+        8 => "field",
+        9 => "constructor",
+        10 => "enum",
+        11 => "interface",
+        12 => "function",
+        13 => "variable",
+        14 => "constant",
+        15 => "string",
+        16 => "number",
+        17 => "boolean",
+        18 => "array",
+        19 => "object",
+        20 => "key",
+        21 => "null",
+        22 => "enum_member",
+        23 => "struct",
+        24 => "event",
+        25 => "operator",
+        26 => "type_parameter",
+        _ => "unknown",
+    }
+}
+
+fn collect_symbols(
+    items: &[Value],
+    depth: u32,
+    limit: usize,
+    out: &mut Vec<SymbolInfo>,
+    truncated: &mut bool,
+) {
+    for item in items {
+        if out.len() >= limit {
+            *truncated = true;
+            return;
+        }
+        out.push(SymbolInfo {
+            name: item["name"].as_str().unwrap_or("unnamed symbol").to_owned(),
+            kind: item["kind"]
+                .as_u64()
+                .map(|kind| symbol_kind(kind).to_owned())
+                .unwrap_or_else(|| "unknown".to_owned()),
+            depth,
+            range: item["range"].as_object().and_then(map_range),
+            selection_range: item["selectionRange"].as_object().and_then(map_range),
+        });
+        if let Some(children) = item["children"].as_array() {
+            collect_symbols(children, depth + 1, limit, out, truncated);
+        }
+    }
+}
+
+fn edit_count(action: &Value) -> usize {
+    let changes = action["edit"]["changes"]
+        .as_object()
+        .map(|map| map.values().filter_map(Value::as_array).count())
+        .unwrap_or(0);
+    let document_changes = action["edit"]["documentChanges"]
+        .as_array()
+        .map(Vec::len)
+        .unwrap_or(0);
+    changes + document_changes
 }
 
 /// Reported when the Node runtime or LSP package is unavailable.
@@ -389,6 +660,27 @@ impl LanguageAnalyzer for UnavailableLanguageAnalyzer {
         &'a self,
         _request: &'a AnalysisRequest,
     ) -> BoxFuture<'a, Result<Vec<Explanation>, IntegrationError>> {
+        Box::pin(async move { Err(unavailable(&self.reason)) })
+    }
+
+    fn complete<'a>(
+        &'a self,
+        _request: &'a AnalysisRequest,
+    ) -> BoxFuture<'a, Result<CompletionOutcome, IntegrationError>> {
+        Box::pin(async move { Err(unavailable(&self.reason)) })
+    }
+
+    fn document_symbols<'a>(
+        &'a self,
+        _request: &'a AnalysisRequest,
+    ) -> BoxFuture<'a, Result<SymbolOutcome, IntegrationError>> {
+        Box::pin(async move { Err(unavailable(&self.reason)) })
+    }
+
+    fn code_actions<'a>(
+        &'a self,
+        _request: &'a AnalysisRequest,
+    ) -> BoxFuture<'a, Result<CodeActionOutcome, IntegrationError>> {
         Box::pin(async move { Err(unavailable(&self.reason)) })
     }
 }

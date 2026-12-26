@@ -154,6 +154,10 @@ process.stdin.on('data', (chunk) => {
       send({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'hover exploded' } });
     } else if (message.method === 'textDocument/diagnostic') {
       send({ jsonrpc: '2.0', id: message.id, result: { kind: 'full' } });
+    } else if (message.method === 'textDocument/completion'
+      || message.method === 'textDocument/documentSymbol'
+      || message.method === 'textDocument/codeAction') {
+      send({ jsonrpc: '2.0', id: message.id, result: { unexpected: true } });
     } else {
       send({ jsonrpc: '2.0', id: message.id, result: null });
     }
@@ -196,6 +200,43 @@ async fn lsp_pull_diagnostics_without_items_is_an_error() {
         .expect_err("missing items is reported");
     assert!(
         error.to_string().contains("missing 'items' array"),
+        "{error}"
+    );
+}
+
+#[tokio::test]
+async fn lsp_malformed_tier2_responses_are_errors() {
+    let command = fake_lsp(
+        "tier2",
+        r#"{"completionProvider":{},"documentSymbolProvider":true,"codeActionProvider":true}"#,
+    );
+    let adapter = LspAdapter::new(&command).await.expect("LSP server starts");
+    let request = analysis_request();
+
+    let error = adapter
+        .complete(&request)
+        .await
+        .expect_err("malformed completion is reported");
+    assert!(
+        error.to_string().contains("missing 'items' array"),
+        "{error}"
+    );
+
+    let error = adapter
+        .document_symbols(&request)
+        .await
+        .expect_err("malformed symbols are reported");
+    assert!(
+        error.to_string().contains("missing symbol array"),
+        "{error}"
+    );
+
+    let error = adapter
+        .code_actions(&request)
+        .await
+        .expect_err("malformed code actions are reported");
+    assert!(
+        error.to_string().contains("missing action array"),
         "{error}"
     );
 }

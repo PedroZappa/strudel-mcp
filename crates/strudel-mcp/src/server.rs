@@ -375,6 +375,54 @@ impl StrudelServer {
         }
     }
 
+    #[tool(description = "Get bounded position-aware completions from the Strudel language server")]
+    async fn strudel_complete(
+        &self,
+        Parameters(request): Parameters<AnalysisRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        self.check_analysis(&request)?;
+        match self.analyzer.complete(&request).await {
+            Ok(outcome) => {
+                let value = serde_json::to_value(outcome)
+                    .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+                Ok(CallToolResult::structured(value))
+            }
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(description = "Get a bounded document symbol outline from the Strudel language server")]
+    async fn strudel_symbols(
+        &self,
+        Parameters(request): Parameters<AnalysisRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        self.check_analysis(&request)?;
+        match self.analyzer.document_symbols(&request).await {
+            Ok(outcome) => {
+                let value = serde_json::to_value(outcome)
+                    .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+                Ok(CallToolResult::structured(value))
+            }
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(description = "Get bounded code action summaries without applying edits")]
+    async fn strudel_code_actions(
+        &self,
+        Parameters(request): Parameters<AnalysisRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        self.check_analysis(&request)?;
+        match self.analyzer.code_actions(&request).await {
+            Ok(outcome) => {
+                let value = serde_json::to_value(outcome)
+                    .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+                Ok(CallToolResult::structured(value))
+            }
+            Err(error) => map_error(error),
+        }
+    }
+
     #[tool(
         description = "Explain a Strudel expression at a UTF-16 position using the language server"
     )]
@@ -754,6 +802,39 @@ mod tests {
                 .expect_err("invalid analysis request is a protocol error");
             let message = result.to_string();
             assert!(message.contains(expected), "{message}");
+        }
+    }
+
+    #[tokio::test]
+    async fn tier2_tools_report_unavailable_backend() {
+        let request = AnalysisRequest {
+            uri: "file:///tier2.strdl".to_owned(),
+            source: "note(\"c3\")".to_owned(),
+            version: 1,
+            position: None,
+        };
+        let server = server();
+        for (name, result) in [
+            (
+                "complete",
+                server.strudel_complete(Parameters(request.clone())).await,
+            ),
+            (
+                "symbols",
+                server.strudel_symbols(Parameters(request.clone())).await,
+            ),
+            (
+                "code_actions",
+                server.strudel_code_actions(Parameters(request)).await,
+            ),
+        ] {
+            let result = result.expect("tool-level error");
+            assert_eq!(result.is_error, Some(true), "{name}");
+            assert_eq!(
+                result.structured_content.expect("structured")["code"],
+                "backend_unavailable",
+                "{name}"
+            );
         }
     }
 

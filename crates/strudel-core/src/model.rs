@@ -333,6 +333,56 @@ pub struct AnalysisRequest {
     pub position: Option<SourceLocation>,
 }
 
+/// One bounded LSP completion candidate.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CompletionItem {
+    pub label: String,
+    pub kind: Option<String>,
+    pub detail: Option<String>,
+    pub documentation: Option<String>,
+    pub deprecated: bool,
+    pub replacement: Option<SourceRange>,
+}
+
+/// Bounded completion result; never executes or inserts code.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CompletionOutcome {
+    pub items: Vec<CompletionItem>,
+    pub truncated: bool,
+    pub is_incomplete: bool,
+}
+
+/// One document symbol entry, flattened with its nesting depth.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SymbolInfo {
+    pub name: String,
+    pub kind: String,
+    pub depth: u32,
+    pub range: Option<SourceRange>,
+    pub selection_range: Option<SourceRange>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SymbolOutcome {
+    pub symbols: Vec<SymbolInfo>,
+    pub truncated: bool,
+}
+
+/// One LSP code action summary; edits are counted, never applied.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CodeActionInfo {
+    pub title: String,
+    pub kind: Option<String>,
+    pub diagnostics: Vec<String>,
+    pub edit_count: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CodeActionOutcome {
+    pub actions: Vec<CodeActionInfo>,
+    pub truncated: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Explanation {
     pub title: String,

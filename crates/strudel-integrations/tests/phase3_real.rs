@@ -7,7 +7,9 @@
 use std::path::Path;
 
 use serde_json::json;
-use strudel_core::{AnalysisRequest, FormatRange, FormatRequest, Formatter, LanguageAnalyzer};
+use strudel_core::{
+    AnalysisRequest, FormatRange, FormatRequest, Formatter, LanguageAnalyzer, SourceLocation,
+};
 use strudel_integrations::{FormatterAdapter, LspAdapter};
 
 const LSP: &str = concat!(
@@ -90,6 +92,73 @@ async fn real_lsp_explains_a_valid_expression() {
     assert!(
         !explanations.is_empty(),
         "expected hover or signature help from the real server"
+    );
+}
+
+#[tokio::test]
+async fn real_lsp_completes_a_pattern_method() {
+    if !Path::new(LSP).exists() {
+        eprintln!("skip: npm backend not installed");
+        return;
+    }
+    let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
+    let mut request = request("note(\"c3\").g");
+    request.position = Some(SourceLocation {
+        line: 0,
+        utf16_column: 13,
+    });
+    let outcome = adapter
+        .complete(&request)
+        .await
+        .expect("completion succeeds");
+    assert!(
+        outcome.items.iter().any(|item| item.label == "gain"),
+        "expected gain in completions: {:?}",
+        outcome.items
+    );
+}
+
+#[tokio::test]
+async fn real_lsp_returns_document_symbols() {
+    if !Path::new(LSP).exists() {
+        eprintln!("skip: npm backend not installed");
+        return;
+    }
+    let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
+    let outcome = adapter
+        .document_symbols(&request("const kick = \"bd sd\";\ns(kick);"))
+        .await
+        .expect("symbols succeed");
+    assert!(
+        outcome.symbols.iter().any(|symbol| symbol.name == "kick"),
+        "expected kick symbol: {:?}",
+        outcome.symbols
+    );
+}
+
+#[tokio::test]
+async fn real_lsp_returns_code_action_summaries() {
+    if !Path::new(LSP).exists() {
+        eprintln!("skip: npm backend not installed");
+        return;
+    }
+    let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
+    let mut request = request("const kick = \"bd sd\";\ns(kick);");
+    request.position = Some(SourceLocation {
+        line: 0,
+        utf16_column: 6,
+    });
+    let outcome = adapter
+        .code_actions(&request)
+        .await
+        .expect("code actions succeed");
+    assert!(
+        outcome
+            .actions
+            .iter()
+            .any(|action| action.title.contains("kick")),
+        "expected an inline constant action: {:?}",
+        outcome.actions
     );
 }
 

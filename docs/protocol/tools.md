@@ -5,11 +5,12 @@ with `schemars` (JSON Schema 2020-12). Examples below are illustrative JSON,
 not normative schema text.
 
 Atlas is AGPL-3.0-or-later and pinned from crates.io at `=0.2.0`. The stdio
-server exposes ten tools: `strudel_lookup`, `strudel_inspect`,
+server exposes thirteen tools: `strudel_lookup`, `strudel_inspect`,
 `strudel_parse_mini`, `strudel_pattern_structure`, `strudel_find_examples`,
 `strudel_api_metadata`, `strudel_validate`, `strudel_diagnostics`,
-`strudel_explain` and `strudel_format`. All tools return structured JSON; none
-returns unstructured prose as its primary result.
+`strudel_explain`, `strudel_complete`, `strudel_symbols`,
+`strudel_code_actions` and `strudel_format`. All tools return structured JSON;
+none returns unstructured prose as its primary result.
 
 OpenCode prefixes tools with the configured server name. With a server named
 `strudel`, `strudel_lookup` appears as `strudel_strudel_lookup`; choose the
@@ -193,7 +194,27 @@ adapter.
   id is a protocol `invalid_params` error. All Atlas entries are
   `documentation_derived`.
 
-## Implemented in Phase 3 and Tier 1
+## Tier 2 — LSP-backed tools for AI clients
+
+All three tools take the same `AnalysisRequest` as `strudel_explain` (`uri`,
+`source`, `version`, optional UTF-16 `position`), are gated on the LSP's
+advertised capabilities, and cap results at `max_search_limit` (default 50)
+with `truncated: true` when the backend returns more. They never apply edits
+and never execute Strudel code. Neovim keeps its own LSP authoritative; these
+tools exist for AI clients such as OpenCode.
+
+- `strudel_complete`: `textDocument/completion` → `items` (`label`, `kind`,
+  `detail`, `documentation`, `deprecated`, UTF-16 `replacement` range),
+  `truncated`, `is_incomplete`.
+- `strudel_symbols`: `textDocument/documentSymbol` → flattened `symbols`
+  (`name`, `kind`, `depth`, `range`, `selection_range`), `truncated`.
+- `strudel_code_actions`: `textDocument/codeAction` → `actions` (`title`,
+  `kind`, `diagnostics`, `edit_count`), `truncated`. Edits are counted only.
+
+Malformed backend responses and unavailable capabilities return explicit
+`backend_failed` or `unsupported` tool errors, never empty success results.
+
+## Implemented in Phase 3, Tier 1 and Tier 2
 
 | Tool | Backend | Notes |
 |---|---|---|
@@ -205,6 +226,9 @@ adapter.
 | `strudel_api_metadata` | `DocumentationSource` (Atlas) | Full `DocEntry` by ID or alias |
 | `strudel_parse_mini` | `SyntaxParser` (tree-sitter) | Syntax-only mini-notation CST |
 | `strudel_pattern_structure` | `SyntaxParser` (tree-sitter) | Condensed syntax-only structural summary |
+| `strudel_complete` | `LanguageAnalyzer` (LSP) | Bounded completion candidates |
+| `strudel_symbols` | `LanguageAnalyzer` (LSP) | Bounded flattened document symbols |
+| `strudel_code_actions` | `LanguageAnalyzer` (LSP) | Bounded code action summaries; no edits applied |
 
 `strudel_format` accepts an optional `range:
 {"start_utf16": N, "end_utf16": M}` (UTF-16 code units) and delegates to

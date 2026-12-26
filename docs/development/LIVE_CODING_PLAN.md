@@ -74,6 +74,11 @@ ADR-0064; this server does not modify that plugin.
 
 ## Tier 2 — LSP-backed tools for AI clients (R-12)
 
+**Status:** implemented and verified on 2026-12-26; see
+[`../archive/R-12-2026-12-26.md`](../archive/R-12-2026-12-26.md). Implemented
+`strudel_complete`, `strudel_symbols` and `strudel_code_actions`; definition,
+references and semantic-token projections remain optional future additions.
+
 Add MCP tools over the existing `LanguageAnalyzer` trait for selected LSP
 capabilities: completion, document/workspace symbols, code actions, and
 optionally definition/references/semantic tokens. Keep responses bounded and
