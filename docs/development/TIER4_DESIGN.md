@@ -3,10 +3,11 @@
 **Status:** operator decisions recorded 2026-12-26: **B2 implemented**
 (static provenance-tagged enrichment), **A4 accepted** (runtime stays in
 `strdl-nvim`), **B1 design discussion authorized** (no code changes upstream
-without that project's approval). This document owns the Tier 4 architecture
-options, evidence, recommendation and gates; [`ROADMAP.md`](../../ROADMAP.md)
-links here. It builds on the enforced boundaries in
-[`LIVE_CODING_PLAN.md`](LIVE_CODING_PLAN.md).
+without that project's approval), and **A1 design accepted** in D-12 /
+`strdl-nvim` ADR-0083 with options 1A + 2A + 3A (muted read-only endpoint).
+This document owns the Tier 4 architecture options, evidence, recommendation
+and gates; [`ROADMAP.md`](../../ROADMAP.md) links here. It builds on the
+enforced boundaries in [`LIVE_CODING_PLAN.md`](LIVE_CODING_PLAN.md).
 
 ## Problem and evidence
 
@@ -127,7 +128,10 @@ code execution, no new dependency, no competing parser. See
   authorized; no upstream code changes without that project's approval.
 - **4A:** ADR D-12 accepted with threat model, consent flow, resource bounds,
   isolation verification and licensing review before any evaluator is wired.
-  A4 remains the accepted posture until then.
+  A4 remains the accepted posture until then. Draft D-12 in
+  [`../architecture/decisions.md`](../architecture/decisions.md) and the
+  proposed companion `strdl-nvim` ADR-0083 are written for operator review;
+  neither authorizes implementation.
 
 ## Open decisions for the operator
 

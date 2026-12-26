@@ -273,6 +273,86 @@ Neovim keeps its LSP authoritative; the companion writer spec is in
 `docs/development/SESSION_CONTEXT_HANDOFF.md` and needs a new ADR in
 `strdl-nvim` per ADR-0064.
 
+## D-12 — Opt-in runtime evaluation via the existing isolated helper
+
+**Status:** Accepted (2026-12-26) for design A1 with resolved options 1A + 2A
++ 3A; implementation proceeds in verified phases alongside companion
+`strdl-nvim` ADR-0083. This reopens A4 (runtime stays in `strdl-nvim` only)
+for the narrow muted read-only endpoint specified below.
+
+**Context.** Tiers 1–3 and Tier 4 B2 give `strudel-mcp` authoritative static
+intelligence, but agents still cannot answer "what events does this pattern
+actually play?" Runtime evaluation requires executing user-supplied
+JavaScript, which `AGENTS.md` §9 forbids in the current server: any future
+evaluation must be a separate, explicitly isolated subsystem with an explicit
+security requirements review. `strdl-nvim` already owns the only authoritative
+Strudel evaluator (hidden Node + Chromium helper, `strdl/1` JSON-lines
+protocol, audio consent under ADR-0008/0012, ADR-0071 launch policy rejecting
+CDP listeners and sandbox-weakening flags). Upstream `strudel-lsp-server`
+ADR-111/113/117 document why static mini semantics cannot infer pitch,
+timing, dynamic sample identity or event order without runtime state.
+
+**Options.**
+1. **A1 — Reuse `strdl-nvim`'s helper through a narrow, opt-in, muted,
+   read-only evaluation endpoint.** No duplicated evaluator or browser.
+2. **A2 — Dedicated `strudel-mcp` runtime sidecar.** Independent lifecycle,
+   but duplicates bootstrap, isolation flags and licensing review.
+3. **A3 — Per-request fresh sandbox.** Strongest isolation, unusable live-coding
+   latency.
+4. **A4 — Keep runtime in `strdl-nvim` only.** Current accepted posture; agents
+   cannot verify events directly.
+
+**Proposed decision.** Option A1, limited to **muted, read-only event
+analysis**; no audible playback or audio consent is transferred to MCP.
+
+- Default off (`STRUDEL_MCP_RUNTIME_ENDPOINT` unset) plus an explicit,
+  per-session execution grant separate from MCP connection. A tool call never
+  implies consent to execute user code.
+- Contract: bounded framed JSON over the helper's existing local channel,
+  accepting source text, `max_events`, `max_ms` and a valid grant token;
+  returning bounded event summaries, cycle duration, `truncated`,
+  `runtime_version`, `evaluated: true`, `audible: false`. No general-purpose
+  `eval` API and no audio start.
+- Isolation: no shell execution; no arbitrary Node/Chromium flags; reject CDP
+  listeners and sandbox-weakening flags per ADR-0071; no environment
+  variables, credentials or arbitrary filesystem reads exposed to evaluated
+  code; explicit policy for network sample maps referenced by user source.
+- Bounds: source size, evaluation timeout, memory and event cap, concurrency
+  cap, cancellation, clean MCP stdout, structured errors for consent denied,
+  timeout, sandbox failure and malformed payloads.
+- Domain: MCP-independent `PatternRuntime` trait in `strudel-core` with an
+  `UnavailablePatternRuntime` fallback so all static tools keep working.
+- Consent revocation and `VimLeavePre` / session-end cleanup remove the
+  grant and terminate any in-flight evaluation.
+
+**Resolved sub-decisions (operator, 2026-12-26).**
+1. **Endpoint discovery (1A):** explicit `STRUDEL_MCP_RUNTIME_ENDPOINT` loopback
+   address printed by `strdl-nvim` (`:checkhealth strdl` or dev-session
+   script). `strudel-mcp` performs no directory scan, socket discovery or
+   network lookup; an unset endpoint keeps the runtime unavailable.
+2. **Grant token (2A):** an explicit `:StrdlGrantMcpEval` command in
+   `strdl-nvim` issues a random, session-scoped token authorizing
+   **muted read-only event
+   analysis only**, with an idle TTL, never logged. Revoked by
+   `:StrdlRevokeMcpEval`, `VimLeavePre`, or disabling `editor.mcp.runtime_eval`.
+3. **Network sample maps (3A):** muted evaluation is offline by default. When
+   source references a network sample map URL, the response carries an
+   explicit structured `network_samples_blocked` note with bounded partial
+   results — never a silent failure or a claim of complete events.
+
+**Threat model summary.** Untrusted Strudel JavaScript could attempt file or
+environment exfiltration, network egress, resource exhaustion, Chromium flag
+abuse, stdout pollution, or cross-session leakage. Mitigations are the
+default-off grant, process isolation, ADR-0071 flag policy, local-only
+transport, strict payload/event bounds, no secret exposure, and structured
+error reporting.
+
+**Consequences.** Reuses the authoritative evaluator and proven isolation
+posture with no duplicated runtime; requires a companion `strdl-nvim` ADR,
+new domain types and tools, security review, AGPL/Chromium notices and an
+opt-in manual wizard. Static-only mode (A4) remains fully supported when
+disabled.
+
 ## Decision status
 
 | ID | Affects phase | Status |
@@ -288,3 +368,4 @@ Neovim keeps its LSP authoritative; the companion writer spec is in
 | D-09 | 6 | Resolved: pinned `strudel-atlas =0.1.0` from crates.io; clean-checkout build verified |
 | D-10 | 6 | Resolved: public repository as source offer; operator cleared the release on 2026-12-26 |
 | D-11 | 7 | Decided: opt-in bounded snapshot file for live editor context |
+| D-12 | 4 | Accepted: opt-in muted runtime evaluation via `strdl-nvim` helper (1A+2A+3A) |
