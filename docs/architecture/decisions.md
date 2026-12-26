@@ -216,13 +216,19 @@ This removes all `include_str!` paths into a sibling checkout.
 the registry source, and a clean-checkout `make check` passes without the sibling
 Atlas checkout.
 
+**Addendum (2026-12-26).** `strudel-atlas 0.2.0` was published with official
+website guide ingestion (checksum
+`bee3e238d6f390f3fd90e89441e052f272a5618b3129d3f1cfc3ed1bba0c593d`). The
+pin is now `=0.2.0`; the `v0.1.0` release tag retains `=0.1.0`.
+
 ## D-10 — AGPL release compliance
 
 **Context.** The distributed binary links AGPL-3.0-or-later Atlas and
 tree-sitter code, and ships AGPL-3.0-or-later LSP backend 1.8.0 plus
 AGPL-3.0-or-later formatter 0.2.0 (with parser 2.2.1). `LICENSE` and source
 attribution are present, but a release must state how corresponding source is
-offered and preserve upstream notices.
+offered and preserve upstream notices. The `v0.1.0` release used Atlas
+`=0.1.0`; subsequent builds use `=0.2.0` (also AGPL-3.0-or-later).
 
 **Options.** Use the public repository as the source offer; ship a source
 archive with each release; obtain a legal review before publishing.

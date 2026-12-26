@@ -17,7 +17,7 @@ AGPL-3.0-or-later. The full project license text is in `LICENSE`.
 
 ### AGPL-3.0-or-later (5)
 
-- strudel-atlas 0.1.0
+- strudel-atlas 0.2.0
 - strudel-core 0.1.0
 - strudel-integrations 0.1.0
 - strudel-mcp 0.1.0

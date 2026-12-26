@@ -37,6 +37,11 @@ const DOMAINS: &[(&str, &str, &str)] = &[
         "Mini-notation",
         "Mini-notation operators and constructs",
     ),
+    (
+        "guides",
+        "Guides",
+        "Official Strudel website guides, tutorials and recipes",
+    ),
     ("packages", "Packages", "Strudel packages and backends"),
     ("examples", "Examples", "Canonical Strudel examples"),
     ("concepts", "Concepts", "Concepts and techniques"),
@@ -92,7 +97,8 @@ impl AtlasAdapter {
 
     fn to_entry(&self, entity: &Entity) -> Result<DocEntry, IntegrationError> {
         let common = entity.common();
-        let details = export::entity_json(entity);
+        let details = export::entity_json(entity)
+            .map_err(|error| IntegrationError::Internal(format!("Atlas entity JSON: {error}")))?;
         let details: serde_json::Value = serde_json::from_str(&details)
             .map_err(|error| IntegrationError::Internal(format!("Atlas entity JSON: {error}")))?;
         Ok(DocEntry {
@@ -138,6 +144,10 @@ impl AtlasAdapter {
 }
 
 impl DocumentationSource for AtlasAdapter {
+    fn dataset_version(&self) -> Option<&str> {
+        self.manifest["dataset_version"].as_str()
+    }
+
     fn search<'a>(
         &'a self,
         query: &'a DocQuery,
@@ -226,7 +236,7 @@ impl AtlasAdapter {
     fn overview(&self, uri: &str) -> Result<String, IntegrationError> {
         let mut domains = std::collections::BTreeMap::new();
         for entity in self.atlas.entities().values() {
-            if let Some(slug) = domain_for_entity_type(entity.common().entity_type) {
+            if let Some(slug) = domain_for_entity(entity) {
                 *domains.entry(slug).or_insert(0usize) += 1;
             }
         }
@@ -263,7 +273,7 @@ impl AtlasAdapter {
             .atlas
             .entities()
             .values()
-            .filter(|entity| domain_for_entity_type(entity.common().entity_type) == Some(slug))
+            .filter(|entity| domain_for_entity(entity) == Some(slug))
             .take(self.limits.max_search_limit as usize)
             .map(|entity| {
                 json!({
@@ -299,8 +309,24 @@ impl AtlasAdapter {
     }
 }
 
+fn domain_for_entity(entity: &Entity) -> Option<&'static str> {
+    if entity
+        .common()
+        .categories
+        .iter()
+        .any(|category| category == "guide")
+    {
+        return Some("guides");
+    }
+    domain_for_entity_type(entity.common().entity_type)
+}
+
 fn domain_for_entity_type(kind: EntityType) -> Option<&'static str> {
     match kind {
+        EntityType::Tutorial
+        | EntityType::Recipe
+        | EntityType::Technique
+        | EntityType::Workflow => Some("guides"),
         EntityType::Function => Some("functions"),
         EntityType::Method => Some("methods"),
         EntityType::MiniNotationOperator | EntityType::MiniNotationConstruct => {
@@ -309,7 +335,7 @@ fn domain_for_entity_type(kind: EntityType) -> Option<&'static str> {
         EntityType::Package | EntityType::Module | EntityType::OutputBackend => Some("packages"),
         EntityType::Protocol => Some("protocols"),
         EntityType::Example => Some("examples"),
-        EntityType::Concept | EntityType::Technique => Some("concepts"),
+        EntityType::Concept => Some("concepts"),
         EntityType::Synthesizer | EntityType::Oscillator | EntityType::Instrument => {
             Some("synthesis")
         }
@@ -344,10 +370,11 @@ fn filter_entity_type(kind: EntityKind) -> Option<EntityType> {
         EntityKind::MiniNotationOperator => Some(EntityType::MiniNotationOperator),
         EntityKind::MiniNotationConstruct => Some(EntityType::MiniNotationConstruct),
         EntityKind::Package => Some(EntityType::Package),
-        EntityKind::Concept => Some(EntityType::Concept),
         EntityKind::Example => Some(EntityType::Example),
         // Other kinds span several concrete Atlas types; use category filters.
-        EntityKind::Audio | EntityKind::MusicTheory | EntityKind::Other => None,
+        EntityKind::Audio | EntityKind::Concept | EntityKind::MusicTheory | EntityKind::Other => {
+            None
+        }
     }
 }
 
@@ -376,7 +403,11 @@ fn map_entity_type(kind: EntityType) -> EntityKind {
         | EntityType::Interval
         | EntityType::Voicing
         | EntityType::TuningSystem => EntityKind::MusicTheory,
-        EntityType::Concept | EntityType::Technique => EntityKind::Concept,
+        EntityType::Concept
+        | EntityType::Technique
+        | EntityType::Tutorial
+        | EntityType::Recipe
+        | EntityType::Workflow => EntityKind::Concept,
         EntityType::Example => EntityKind::Example,
         _ => EntityKind::Other,
     }
@@ -426,7 +457,36 @@ fn entity_examples(entity: &Entity) -> Vec<ExampleRef> {
                 code: entry.code.clone(),
             }];
         }
-        E::Package(_) | E::Generic(_) => return Vec::new(),
+        E::Package(_) => return Vec::new(),
+        E::Generic(entry) => {
+            let raw = entry.raw();
+            let mut found = Vec::new();
+            if let Some(examples) = raw["examples"].as_array() {
+                for example in examples {
+                    if let Some(code) = example["code"].as_str() {
+                        found.push(ExampleRef {
+                            id: id.clone(),
+                            name: example["name"].as_str().map(str::to_owned),
+                            code: code.to_owned(),
+                        });
+                    } else if let Some(code) = example.as_str() {
+                        found.push(ExampleRef {
+                            id: id.clone(),
+                            name: None,
+                            code: code.to_owned(),
+                        });
+                    }
+                }
+            }
+            if let Some(code) = raw["code"].as_str() {
+                found.push(ExampleRef {
+                    id,
+                    name: None,
+                    code: code.to_owned(),
+                });
+            }
+            return found;
+        }
     };
     examples
         .iter()
@@ -541,6 +601,54 @@ mod tests {
         let value: serde_json::Value = serde_json::from_str(&body.text).expect("valid JSON");
         assert_eq!(value["domain"], "functions");
         assert!(!value["entities"].as_array().expect("entities").is_empty());
+    }
+
+    #[test]
+    fn guides_domain_and_dataset_version_come_from_atlas() {
+        let adapter = AtlasAdapter::new(Limits::default()).expect("load dataset");
+        assert_eq!(adapter.dataset_version(), Some("0.2.0"));
+        assert!(adapter.len() > 652);
+
+        let body = block_on(adapter.read("strudel://atlas/guides"))
+            .expect("read succeeds")
+            .expect("guides domain exists");
+        let value: serde_json::Value = serde_json::from_str(&body.text).expect("valid JSON");
+        assert_eq!(value["domain"], "guides");
+        let entities = value["entities"].as_array().expect("entities");
+        assert_eq!(entities.len(), 50, "domain collection is bounded");
+        assert!(entities.iter().any(|entity| {
+            entity["id"]
+                .as_str()
+                .is_some_and(|id| id.starts_with("concept."))
+        }));
+    }
+
+    #[test]
+    fn guide_entity_exposes_full_prose_and_attribution() {
+        let adapter = AtlasAdapter::new(Limits::default()).expect("load dataset");
+        let body = block_on(adapter.read("strudel://atlas/entities/tutorial.learn.mini-notation"))
+            .expect("read succeeds")
+            .expect("guide exists");
+        let value: serde_json::Value = serde_json::from_str(&body.text).expect("valid JSON");
+        assert_eq!(value["entity_type"], "concept");
+        assert!(
+            value["details"]["detail"]
+                .as_str()
+                .expect("prose")
+                .contains("mini-notation")
+        );
+        assert!(
+            value["details"]["attribution"]
+                .as_str()
+                .expect("attribution")
+                .contains("strudel.cc")
+        );
+        assert!(
+            !value["details"]["sources"]
+                .as_array()
+                .expect("sources")
+                .is_empty()
+        );
     }
 
     #[test]

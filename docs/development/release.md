@@ -18,9 +18,10 @@ recorded in `docs/architecture/decisions.md` as D-09 and D-10.
   `tree-sitter-strudel@2.2.1`). `node_modules` is gitignored.
 - Default backend paths are computed from `CARGO_MANIFEST_DIR`, which works in
   this checkout but needs configuration in an installed layout.
-- The Atlas crate is pinned from crates.io as `strudel-atlas =0.1.0`
-  (`checksum b252bb1f18162897220773d1fb557a132bad002ac58f6c54507da4e58e5c892d`);
-  a clean-checkout `make check` passes with no sibling Atlas checkout.
+- The Atlas crate is pinned from crates.io as `strudel-atlas =0.2.0`
+  (`checksum bee3e238d6f390f3fd90e89441e052f272a5618b3129d3f1cfc3ed1bba0c593d`,
+  upgraded after `v0.1.0` shipped with `=0.1.0`); a clean-checkout `make check`
+  passes with no sibling Atlas checkout.
 
 ## Blocking decisions
 

@@ -35,7 +35,7 @@ and should answer `server/discover`.
 
 | Component | Form | License | Reusable for | Main limitation |
 |---|---|---|---|---|
-| `strudel-atlas` 0.1.0 | Rust lib + `atlas` CLI; crates.io `=0.1.0` pinned | AGPL-3.0-or-later | Authoritative docs, typed entities, ranked search, examples | `Atlas::open` needs runtime `data/`, but `Atlas::from_json` loads the embedded dataset |
+| `strudel-atlas` 0.2.0 | Rust lib + `atlas` CLI; crates.io `=0.2.0` pinned | AGPL-3.0-or-later | Authoritative docs (including official website guides), typed entities, ranked search, examples | `Atlas::open` needs runtime `data/`, but `Atlas::from_json` loads the embedded dataset |
 | `tree-sitter-strudel` 2.2.1 | Published Rust crate + npm/PyPI/Swift bindings | **AGPL-3.0-or-later** | Structural parsing, mini-notation CST, queries | No semantics; known JS syntax gaps; copyleft obligations |
 | `strudel-lsp-server` 1.8.0 | Published npm binary, stdio LSP | **AGPL-3.0-or-later** | Diagnostics, hover, completion, signature help, symbols, formatting façade | Node 24/26 required; no raw mini AST or full semantic JSON over LSP; no custom methods |
 | `strudel-formatter` 0.2.0 | Published npm CommonJS library | **AGPL-3.0-or-later** | `strudel_format` | No CLI/JSON transport; Node adapter required; pins parser 2.2.1 (AGPL-3.0-or-later) |
@@ -88,7 +88,7 @@ Two viable Atlas modes:
   the installed binary must find `data/` and `sources/` at runtime.
 
 Owner decisions: **A** (embedded generated JSON) and a **crates.io pin**
-`strudel-atlas =0.1.0` (D-03/D-09). Atlas is AGPL-3.0-or-later, so embedding is
+`strudel-atlas =0.2.0` (D-03/D-09/D-10). Atlas is AGPL-3.0-or-later, so embedding is
 permitted subject to AGPL compliance. See `docs/architecture/decisions.md`.
 
 ### 4.3 Language-intelligence subprocesses
@@ -103,7 +103,8 @@ missing Node runtime degrades only the tools that need it.
 - `rmcp`: crates.io, explicit feature set, lockfile committed.
 - `tree-sitter` / `tree-sitter-strudel`: crates.io, exact pins
   (`=0.25.10` / `=2.2.1`) per upstream compatibility policy.
-- `strudel-atlas`: crates.io exact pin `=0.1.0` (D-09 resolved on 2026-12-22).
+- `strudel-atlas`: crates.io exact pin `=0.2.0` (D-09 resolved 2026-12-22;
+  upgraded 2026-12-26 for official website guides).
 - LSP/formatter: npm packages pinned exactly (`1.8.0` / `0.2.0`); installation
   requires explicit approval.
 
@@ -162,7 +163,7 @@ requirement to create empty files now.
 
 `strudel-core`: `serde`, `serde_json`, `thiserror`, `schemars`.
 
-`strudel-integrations`: `strudel-core`, `strudel-atlas = "=0.1.0"`,
+`strudel-integrations`: `strudel-core`, `strudel-atlas = "=0.2.0"`,
 `tree-sitter = "=0.25.10"`, `tree-sitter-strudel = "=2.2.1"`, `tokio`
 (process/IO for later adapters), `tracing`.
 
@@ -248,7 +249,7 @@ milestone.
   preserved.
 - **D-02 — decided: embed generated JSON**, kept generated and version-recorded.
 - **D-03 — resolved:** path dependency to `../../../strudel-atlas` was retired;
-  `strudel-atlas =0.1.0` is pinned from crates.io (D-09).
+  `strudel-atlas =0.2.0` is pinned from crates.io (D-09, upgraded 2026-12-26).
 - **D-04 — decided:** link the parser and use subprocesses for LSP/formatter;
   legal review before release is still outstanding.
 - **D-07 — decided:** `strudel-mcp` is AGPL-3.0-or-later.

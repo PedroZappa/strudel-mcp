@@ -1,7 +1,11 @@
 # Handoff: expose Atlas guides through MCP
 
-**Status:** proposed Phase 2 handoff, not implemented. Feed this file to the
-`strudel-mcp` agent after Phase 1 passes in
+**Status:** implemented and verified on 2026-12-26; see
+[`../../archive/R-10-2026-12-26.md`](../../archive/R-10-2026-12-26.md).
+Operator decisions (see `../../PLAN_GUIDE_DOCS.md`): all four `strudel.cc`
+sections are in scope; `strudel-atlas 0.2.0` was published to crates.io and
+pinned; no new MCP tool is required.
+Feed this file to the `strudel-mcp` agent after Phase 1 passes in
 [`../../../strudel-atlas/docs/GUIDE_DOCS_HANDOFF.md`](../../../strudel-atlas/docs/GUIDE_DOCS_HANDOFF.md)
 and the operator has settled the distribution decision in
 [`../../../PLAN_GUIDE_DOCS.md`](../../../PLAN_GUIDE_DOCS.md).

@@ -199,7 +199,7 @@ impl StrudelServer {
                     "results": hits,
                     "returned": returned,
                     "source": "strudel-atlas",
-                    "dataset_version": "0.1.0",
+                    "dataset_version": self.docs.dataset_version().unwrap_or("unknown"),
                 });
                 Ok(CallToolResult::structured(response))
             }

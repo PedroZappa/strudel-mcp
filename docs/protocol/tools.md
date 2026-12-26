@@ -4,7 +4,7 @@ Status: implemented across Phases 2–5. Schemas are generated from Rust types
 with `schemars` (JSON Schema 2020-12). Examples below are illustrative JSON,
 not normative schema text.
 
-Atlas is AGPL-3.0-or-later and pinned from crates.io at `=0.1.0`. The stdio server exposes six tools: `strudel_lookup`,
+Atlas is AGPL-3.0-or-later and pinned from crates.io at `=0.2.0`. The stdio server exposes six tools: `strudel_lookup`,
 `strudel_inspect`, `strudel_validate`, `strudel_diagnostics`, `strudel_explain`
 and `strudel_format`. All tools return structured JSON; none returns
 unstructured prose as its primary result.
@@ -85,7 +85,7 @@ Example result:
 {"query":"gain","results":[{"id":"method.gain","name":"gain","entity_type":"method",
 "summary":"Set pattern gain","score":900,"match_kind":"exact_name",
 "package":"core","verification":"documentation_derived"}],
-"returned":1,"source":"strudel-atlas","dataset_version":"0.1.0"}
+"returned":1,"source":"strudel-atlas","dataset_version":"0.2.0"}
 ```
 
 ## `strudel_inspect`
@@ -187,6 +187,7 @@ strudel://atlas/overview
 strudel://atlas/functions
 strudel://atlas/methods
 strudel://atlas/mini-notation
+strudel://atlas/guides
 strudel://atlas/packages
 strudel://atlas/examples
 strudel://atlas/concepts

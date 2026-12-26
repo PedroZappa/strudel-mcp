@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. The format follows
 Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
+## [Unreleased]
+
+### Added
+
+- Official Strudel website guide docs from `strudel-atlas =0.2.0`: new
+  `strudel://atlas/guides` resource domain (tutorials, recipes and
+  guide-derived concepts), full prose, examples, sources and attribution
+  through `strudel://atlas/entities/{id}`, and guide hits in `strudel_lookup`.
+- `DocumentationSource::dataset_version`; `strudel_lookup` now reports the
+  version from the Atlas manifest (`0.2.0`) instead of a hardcoded string.
+
+### Changed
+
+- Upgraded `strudel-atlas` to `=0.2.0` from crates.io and adapted to
+  `export::entity_json` returning `Result<String, serde_json::Error>`.
+  The published `v0.1.0` release remains on `=0.1.0`.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

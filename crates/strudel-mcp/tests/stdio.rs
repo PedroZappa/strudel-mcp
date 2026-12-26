@@ -117,6 +117,10 @@ async fn stdio_server_discovers_and_calls_tools() {
         called["result"]["structuredContent"]["source"],
         "strudel-atlas"
     );
+    assert_eq!(
+        called["result"]["structuredContent"]["dataset_version"],
+        "0.2.0"
+    );
     assert!(
         !called["result"]["structuredContent"]["results"]
             .as_array()
@@ -201,6 +205,7 @@ async fn stdio_server_discovers_and_calls_tools() {
         .collect();
     assert!(uris.contains(&"strudel://atlas/overview"));
     assert!(uris.contains(&"strudel://atlas/mini-notation"));
+    assert!(uris.contains(&"strudel://atlas/guides"));
 
     send(
         &mut stdin,
@@ -278,6 +283,126 @@ async fn stdio_server_discovers_and_calls_tools() {
         .expect("prompt text");
     assert!(prompt_text.contains("strudel_inspect"));
     assert!(prompt_text.contains("strudel://atlas/mini-notation"));
+
+    drop(stdin);
+    let _ = child.kill().await;
+}
+
+#[tokio::test]
+async fn stdio_server_exposes_guide_resources_and_manifest_version() {
+    let mut child = spawn_server();
+    let mut stdin = child.stdin.take().expect("child stdin");
+    let mut stdout = BufReader::new(child.stdout.take().expect("child stdout"));
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "test-client", "version": "1.0.0"}
+            }
+        }),
+    )
+    .await;
+    read_response(&mut stdout).await;
+    send(
+        &mut stdin,
+        json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+    )
+    .await;
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+                "name": "strudel_lookup",
+                "arguments": {"query": "polymeter", "limit": 10}
+            }
+        }),
+    )
+    .await;
+    let looked = read_response(&mut stdout).await;
+    let content = &looked["result"]["structuredContent"];
+    assert_eq!(content["dataset_version"], "0.2.0");
+    assert!(
+        content["results"]
+            .as_array()
+            .expect("results")
+            .iter()
+            .any(|hit| hit["id"] == "recipe.recipes.recipes.polymeter")
+    );
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "resources/read",
+            "params": {"uri": "strudel://atlas/guides"}
+        }),
+    )
+    .await;
+    let guides = read_response(&mut stdout).await;
+    let guides_text = guides["result"]["contents"][0]["text"]
+        .as_str()
+        .expect("guides text");
+    let guides_json: Value = serde_json::from_str(guides_text).expect("guides JSON");
+    assert_eq!(guides_json["domain"], "guides");
+    assert_eq!(guides_json["count"], 50);
+    assert!(
+        !guides_json["entities"]
+            .as_array()
+            .expect("entities")
+            .is_empty()
+    );
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "resources/read",
+            "params": {"uri": "strudel://atlas/entities/tutorial.learn.mini-notation"}
+        }),
+    )
+    .await;
+    let entity = read_response(&mut stdout).await;
+    let entity_text = entity["result"]["contents"][0]["text"]
+        .as_str()
+        .expect("entity text");
+    let entity_json: Value = serde_json::from_str(entity_text).expect("entity JSON");
+    assert_eq!(entity_json["id"], "tutorial.learn.mini-notation");
+    assert!(
+        entity_json["details"]["detail"]
+            .as_str()
+            .expect("guide prose")
+            .contains("mini-notation")
+    );
+    assert!(
+        entity_json["details"]["attribution"]
+            .as_str()
+            .expect("attribution")
+            .contains("strudel.cc")
+    );
+    assert!(
+        !entity_json["details"]["sources"]
+            .as_array()
+            .expect("sources")
+            .is_empty()
+    );
+    assert!(
+        !entity_json["details"]["examples"]
+            .as_array()
+            .expect("examples")
+            .is_empty()
+    );
 
     drop(stdin);
     let _ = child.kill().await;

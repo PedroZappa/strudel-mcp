@@ -1,9 +1,9 @@
 # Integration investigation: strudel-atlas
 
 Status: Phase 0 read-only investigation, rechecked 2026-12-21 after a license
-was added and 2026-12-22 after `strudel-atlas 0.1.0` was published to
-crates.io. No files outside this repository were modified. Phase 0 findings
-come from the local checkout at `../strudel-atlas`, its committed
+was added, 2026-12-22 after `strudel-atlas 0.1.0` was published to crates.io,
+and 2026-12-26 after `0.2.0` added official website guide ingestion. Phase 0
+findings come from the local checkout at `../strudel-atlas`, its committed
 data/schemas/docs, and read-only JSON analysis.
 
 **Recheck result:** commit `91075fa` adds a `LICENSE` file, a `license` field in
@@ -15,9 +15,9 @@ data/schemas/docs, and read-only JSON analysis.
 | Property | Value |
 |---|---|
 | Local directory | `../strudel-atlas` |
-| Rust crate name | `strudel-atlas` (`strudel_atlas`), version `0.1.0` |
+| Rust crate name | `strudel-atlas` (`strudel_atlas`), version `0.2.0` |
 | Edition | 2024 |
-| Published on crates.io | Yes: `strudel-atlas 0.1.0` (published 2026-12-22, pinned as `=0.1.0` by `strudel-mcp`) |
+| Published on crates.io | Yes: `strudel-atlas 0.2.0` (published 2026-12-26, pinned as `=0.2.0` by `strudel-mcp`; `0.1.0` remains on crates.io for the `v0.1.0` release) |
 | Workspace | Standalone crate; no parent workspace |
 | License | **AGPL-3.0-or-later** since commit `91075fa` (LICENSE, `license` field, README) |
 | Binaries | `atlas` from `src/main.rs` (clap) |
@@ -185,7 +185,22 @@ The real embedded dataset is the integration fixture; its size changes upstream.
    union will abort loads.
 6. **Provenance.** All content is `documentation_derived`; MCP tools must expose
    `verification` so agents do not over-trust it.
-7. **Do not advertise recipe resources** — the domain has no data.
+7. **Do not advertise recipe resources** — the Phase 0 domain had no data.
+   This was superseded by `0.2.0`, which adds the `guides` domain with 12
+   recipes, 26 tutorials and 289 guide-derived concepts (979 entities, 44
+   sources total).
+
+## 2026-12-26 update — guide docs (`0.2.0`)
+
+`strudel-atlas 0.2.0` ingests the official `strudel.cc` guide pages (`learn/`,
+`workshop/`, `recipes/`, `technical-manual/`) into 327 guide-tagged entities
+with full prose (`detail`), examples, sources and attribution, all marked
+`documentation_derived`. `export::entity_json` now returns
+`Result<String, serde_json::Error>`, which the adapter propagates as
+`IntegrationError::Internal`. The MCP side adds the `strudel://atlas/guides`
+domain, derives `dataset_version` from the embedded manifest via
+`DocumentationSource::dataset_version`, and surfaces full guide records
+through `strudel://atlas/entities/{id}` without a second documentation store.
 
 ## Recommendation
 

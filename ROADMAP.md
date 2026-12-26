@@ -24,6 +24,8 @@ active body.
   docs dependency order and Phase 0 operator decisions.
 - [`docs/archive/PHASE-6-2026-12-26.md`](docs/archive/PHASE-6-2026-12-26.md)
   holds the completed Phase 6 release record.
+- [`docs/archive/R-10-2026-12-26.md`](docs/archive/R-10-2026-12-26.md)
+  holds the completed R-10 guide-docs closeout.
 - [`docs/archive/ROADMAP-2026-12-21.md`](docs/archive/ROADMAP-2026-12-21.md),
   [`docs/archive/PHASE-1-2026-12-21.md`](docs/archive/PHASE-1-2026-12-21.md) and
   [`docs/archive/PHASE-2-2026-12-21.md`](docs/archive/PHASE-2-2026-12-21.md),
@@ -49,28 +51,21 @@ active body.
 
 ## Current position
 
-Phases 0–6 are closed. `v0.1.0` is released on GitHub with the Linux x64
-binary archive. The stdio server exposes six tools, a bounded Atlas resource
-namespace and six tool-grounded prompts. Atlas, tree-sitter, the pinned LSP
-and the pinned formatter are all exercised by real integration tests.
-`strudel://atlas/entities/{id}` already serves full Atlas entity JSON, so the
-guide-docs work needs no new MCP tool.
+Phases 0–6 and R-10 are closed. `v0.1.0` is released on GitHub with the Linux
+x64 binary archive; `main` has since upgraded to `strudel-atlas =0.2.0`, adding
+official website guides and the `strudel://atlas/guides` domain. The stdio
+server exposes six tools, a bounded Atlas resource namespace and six
+tool-grounded prompts. Atlas, tree-sitter, the pinned LSP and the pinned
+formatter are all exercised by real integration tests.
 
 ## Active work
 
-No active implementation items. The cross-project guide-docs phase is blocked
-upstream on operator decisions and `strudel-atlas 0.2.0`.
+No active implementation items. The `strdl-nvim` Phase 3 client for
+`:StrdlMcpDoc <id>` is being handled in that project.
 
 ## Blocked / awaiting operator
-- [ ] **R-10 — Expose Atlas 0.2.0 guide docs (P1, Phase 2 of guide-docs plan).**
-  Blocked on the parent plan's Phase 0 decisions (page scope and distribution
-  route) and the published `strudel-atlas 0.2.0` crate (only `0.1.0` exists on
-  crates.io). Once unblocked: bump the Atlas pin, derive `dataset_version` from
-  the manifest, add the `guides` domain mapping for `Tutorial`/`Recipe`/
-  `Technique`/`Workflow`/`Concept`, cover guide lookup and entity resource
-  reads in stdio tests, and update integration docs and `CHANGELOG.md`. Owner
-  of detail: `docs/development/GUIDE_DOCS_HANDOFF.md` and
-  `../PLAN_GUIDE_DOCS.md`.
+
+No items currently blocked in this repository.
 
 ## Deferred
 
@@ -96,6 +91,7 @@ owning documents so a future decision does not rediscover it.
 | R-04 / Phase 4 — Atlas resources | 2026-12-21 | [`docs/archive/PHASE-4-2026-12-21.md`](docs/archive/PHASE-4-2026-12-21.md) |
 | R-06 / Phase 5 — AI workflows | 2026-12-21 | [`docs/archive/PHASE-5-2026-12-21.md`](docs/archive/PHASE-5-2026-12-21.md) |
 | R-05 / Phase 6 — distribution | 2026-12-26 | [`docs/archive/PHASE-6-2026-12-26.md`](docs/archive/PHASE-6-2026-12-26.md) |
+| R-10 — Atlas 0.2.0 guide docs | 2026-12-26 | [`docs/archive/R-10-2026-12-26.md`](docs/archive/R-10-2026-12-26.md) |
 
 ## Guiding constraints
 

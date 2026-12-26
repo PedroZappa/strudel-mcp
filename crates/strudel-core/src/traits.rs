@@ -29,6 +29,11 @@ pub trait DocumentationSource: Send + Sync {
         &'a self,
         query: &'a DocQuery,
     ) -> BoxFuture<'a, Result<Vec<ExampleRef>, IntegrationError>>;
+
+    /// Version of the embedded documentation dataset, when the source tracks one.
+    fn dataset_version(&self) -> Option<&str> {
+        None
+    }
 }
 
 /// Structural parsing of Strudel source into a backend-independent tree.
