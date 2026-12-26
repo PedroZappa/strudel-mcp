@@ -1,9 +1,10 @@
-# A1 Phase 0 — Threat model, wire envelope and detection rules
+# A1 Phase 0 — Threat model, wire envelope and enforcement policy
 
-**Status:** Phase 0 design artifact for operator and security review; **no
+**Status:** reconciled Phase 0 design artifact for security re-review; **no
 listener or runtime code is authorized by this document alone**. Implements
 the Phase 0 gate in [`RUNTIME_A1_PLAN.md`](RUNTIME_A1_PLAN.md) for accepted
-D-12 and `strdl-nvim` ADR-0083 (options 1A + 2A + 3A).
+D-12 and `strdl-nvim` ADR-0083 (options 1A + 2A + 3A, framing N-1 and
+same-UID trust policy N-2 approved 2026-12-26).
 
 ## Assets and trust boundaries
 
@@ -15,56 +16,99 @@ Trust boundaries:
 
 1. MCP client → `strudel-mcp` over stdio JSON-RPC (input validated, no
    execution).
-2. `strudel-mcp` → `strdl-nvim` helper loopback listener (token-authenticated
-   local JSON-lines; new boundary introduced by A1).
-3. Helper → evaluated JavaScript inside Chromium page (existing sandbox).
+2. `strudel-mcp` → dedicated muted helper listener over raw loopback TCP
+   NDJSON with token auth and generation epoch.
+3. Muted helper → evaluated JavaScript in a dedicated Chromium process with
+   `--mute-audio`, no Node bindings and hard egress denial.
 4. Neovim operator → `:StrdlGrantMcpEval` / `:StrdlRevokeMcpEval` consent
    commands.
 
 Adversary model: untrusted Strudel/JavaScript source submitted via an MCP
-client; a local loopback process without the grant token; malicious network
-sample-map URLs embedded in source; accidental resource exhaustion from live
-coding.
+client is treated as hostile even when a valid grant is presented; a local
+process on the same UID is **explicitly out of scope** (see Trust policy).
+
+## Trust policy (N-2, operator-approved)
+
+A same-UID local process can already read Neovim state, the helper's stdio
+pipe and MCP's environment; a `0600` grant file does not materially raise
+that existing bar. OS-level isolation of same-UID processes is therefore
+**out of scope** for A1, consistent with `strdl-nvim`'s ADR-0071 operator
+trust model. Cross-user protection still holds.
+
+Protocol hardening compensates within that scope:
+
+- Random 256-bit token, absolute expiry ≤ 60 s (no idle renewal),
+  listener-side expiry enforcement.
+- Dedicated `0600` grant file in a `0700` directory, never the ADR-0082
+  context snapshot; never logged, passed in argv/env, or projected into any
+  `strudel://session/*` MCP resource.
+- Neovim writes atomically (temp + rename); `strudel-mcp` opens with
+  `O_RDONLY|O_NOFOLLOW|O_CLOEXEC` and `fstat` checks uid/mode/size on the fd,
+  not `fs::metadata` on the path.
+- Revoke unlinks + atomically clears the file, rotates the listening socket
+  and increments a generation epoch checked at admission and before response
+  commit; explicit revocation control message triggers process-tree kill and
+  acknowledgement before reporting revoked.
 
 ## Threats and mitigations
 
-- **File or environment exfiltration from evaluated JS:** helper sandbox and
-  ADR-0071 launch policy; no environment variables, credentials or arbitrary
-  filesystem paths passed into evaluated code; no shell execution.
-- **Outbound network requests from user source:** offline-by-default muted
-  path; static network-map detection before evaluation (3A below) with an
-  explicit `network_samples_blocked` note; Phase 1 must verify Chromium
-  network egress is disabled for the muted page, not just statically checked.
-- **CDP listener or sandbox weakening:** reject `--remote-debugging-*`,
-  `--remote-allow-origins`, `--no-sandbox`, `--disable-web-security` and
-  `--disable-site-isolation-trials`; no CDP TCP port is opened.
-- **Resource exhaustion (loops, huge event streams):** `max_source_bytes`,
-  `max_ms`, `max_events`, one in-flight evaluation, cancellation and kill on
-  timeout or breach; bounded event field lengths.
-- **Token theft or replay by a local process:** 256-bit random token,
-  loopback-only binding (`127.0.0.1` ephemeral port), constant-time
-  comparison, never logged, 300-second idle TTL, revoked on explicit command,
-  `VimLeavePre` or disable.
-- **Unauthorized audio playback:** muted path never touches audio consent and
-  never starts a set; every success response asserts `audible: false`.
+- **File or environment exfiltration from evaluated JS:** dedicated Chromium
+  launched with sanitized `env` allowlist (drop `HTTP_PROXY`, `ALL_PROXY`,
+  `CHROMIUM_PATH`, `SSH_AUTH_SOCK`, keyring vars), no Node `exposeFunction`
+  or `addInitScript` bindings, no shell, pinned Playwright bundled executable,
+  restricted cwd/temp and browser-enforced egress denial (below).
+- **Outbound network requests / DNS / WebRTC:** two-layer egress denial —
+  Playwright `context.route('**/*')` and `routeWebSocket('**/*')` abort,
+  `serviceWorkers: 'block'`, `acceptDownloads: false`, CSP on the document
+  response (`connect-src 'none'`, `worker-src 'none'`, `form-action 'none'`,
+  `default-src 'self'` with local asset allowances), navigation allowlist
+  restricted to the local asset origin, plus
+  `--host-resolver-rules="MAP * 0.0.0.0, EXCLUDE 127.0.0.1"` and
+  `--force-webrtc-ip-handling-policy=disable_non_proxied_udp` (N-7, blocking
+  UDP/IP-literal ICE egress).
+- **Unmuted or host-peripheral playback:** dedicated Chromium with forced
+  `--mute-audio`, counter to Playwright's autoplay default; feature disables
+  for MIDI/HID/USB/serial/Bluetooth/capture; playback entrypoints
+  (`play`, `start`, `initAudio`, `setPattern`) stripped from the muted eval
+  scope. `audible: false` derives from enforced configuration; verification
+  asserts no audible output, not an assumed `AudioContext` state.
+- **CDP listener or sandbox weakening:** strict muted flag allowlist (empty
+  operator `launch_args`, ignore operator `chromium`/`url`/`soundfonts`/
+  `websocket` overrides); reject `--remote-debugging-*`,
+  `--remote-allow-origins`, `--no-sandbox`, `--disable-setuid-sandbox`,
+  `--no-zygote`, `--single-process`, `--disable-web-security`,
+  `--disable-site-isolation-*`, `--allow-file-access-from-files`,
+  `--proxy-server`, `--host-resolver-rules` overrides,
+  `--ignore-certificate-errors` and `--js-flags` overrides (except the pinned
+  muted heap flag). No CDP TCP port.
+- **Resource exhaustion and renderer hangs:** pinned JS heap flag
+  (`--js-flags=--max-old-space-size=<N>`), RSS ceiling, `max_ms` ≤ 5000,
+  `max_events` ≤ 200, `source` ≤ 65536 bytes;
+  on timeout or revocation kill the whole process group (`SIGTERM` grace →
+  `SIGKILL`), reap, confirm exit, then respawn with exponential backoff and a
+  failure threshold that disables the endpoint.
+- **Listener exhaustion:** raw TCP NDJSON caps pinned below.
 - **stdout pollution / protocol confusion:** evaluation never writes to MCP
   stdout; helper stdout keeps `strdl/1` envelopes.
-- **Cross-session leakage:** ephemeral port and token scoped to one Neovim
-  session; no retained events or grants across sessions.
-- **Silent failures or false completeness:** structured error codes,
-  `truncated`, `network_samples_blocked`, `evaluated: true` and
-  `audible: false` on every success; errors never become empty results.
+- **Silent failures or false completeness:** explicit error codes,
+  `truncated`, `evaluated`, `audible: false` and explicit network-block
+  reporting; errors never become empty success results.
 
-## Pinned wire envelope
+## Pinned wire envelope and listener caps (N-1)
 
-Transport: newline-delimited UTF-8 JSON over `127.0.0.1:<ephemeral-port>`
-only. `strudel-mcp` refuses non-loopback endpoints; listener refuses
-non-loopback binds. Unknown fields are rejected.
+Transport: **raw TCP NDJSON over `127.0.0.1:<1..65535>`** only. Endpoints
+are written as `127.0.0.1:<port>` (no `http://` scheme, no `localhost`, no
+IPv6 aliases, no userinfo, path, query, fragment or redirects). Cap:
+≤ 64 KiB line before parsing, ≤ 4 concurrent connections, ≤ 5 s idle read,
+≤ 2 requests per connection, ≤ 10 requests/second, JSON depth ≤ 8, unknown
+fields rejected, invalid-token exponential backoff, socket rotation on
+revoke with generation epoch.
 
 Request (all fields required):
 
 ```json
 {"version":"strdl/1","method":"evaluate_muted","token":"<opaque>",
+ "generation":1,
  "params":{"source":"s(\"bd sd\")","max_events":200,"max_ms":2000}}
 ```
 
@@ -72,7 +116,7 @@ Bounds: `source` 1..=65536 bytes, `max_events` 1..=200, `max_ms` 1..=5000,
 `token` 32..=256 URL-safe characters. No `bufnr`, `autostart` or audio field
 is accepted.
 
-Success response:
+Success response (only when evaluation actually ran):
 
 ```json
 {"result":{"evaluated":true,"audible":false,"runtime_version":"1.4.0",
@@ -80,9 +124,9 @@ Success response:
  "cycle_duration":1,"truncated":false,"network_samples_blocked":false}}
 ```
 
-`events` is capped at `max_events`; strings are ≤ 256 bytes and numbers must
-be finite; `cycle_duration` may be `null` when undetermined; `truncated` is
-true when the cap or timeout truncated output.
+`events` is capped at `max_events`; strings ≤ 256 bytes and numbers must be
+finite; `cycle_duration` may be `null`; `truncated` is true when the cap or
+timeout truncated output or browser egress blocking dropped requests.
 
 Error response:
 
@@ -90,93 +134,52 @@ Error response:
 {"error":{"code":"consent_denied","message":"no active runtime grant"}}
 ```
 
-Error codes: `consent_denied`, `token_expired`, `timeout`, `sandbox_failure`,
-`invalid_params`, `busy`, `internal_error`. `network_samples_blocked` is a
-success-response note with bounded partial results, never an empty success.
+Error codes: `consent_denied`, `token_expired`, `generation_stale`,
+`network_samples_blocked`, `timeout`, `sandbox_failure`, `invalid_params`,
+`busy`, `internal_error`.
 
-## Network sample-map detection (3A)
+Revocation control method (pin for Phase 1):
+`{"version":"strdl/1","method":"revoke","token":"<opaque>","generation":N}`
+→ `{"result":{"revoked":true,"generation":N}}`; the listener kills the muted
+process group, rotates the socket, increments the generation epoch, sends the
+ack and closes. Revocation is not reported complete until the ack arrives.
 
-Applied to source text before evaluation, case-insensitive, conservatively:
+## Network sample-map policy (3A, N-6)
 
-1. Any `http://` or `https://` URL.
-2. Any `strudel.json` reference.
-3. `samples('...')` / `samples("...")` string arguments containing `github:`
-   or `shabda:` map shortcuts.
-
-Mini-notation `:` is deliberately **not** treated as a network indicator.
-When a rule matches, muted evaluation is skipped and the response carries
-`network_samples_blocked: true`, `events: []` and an explicit note; no
-partial claim of completeness is made. Phase 1 additionally verifies that
-the browser context has no network egress during muted evaluation.
-
-## Token and endpoint lifecycle (1A + 2A)
-
-- `editor.mcp.runtime_eval.endpoint` (default `false`) is printed by
-  `:checkhealth strdl` and exported as `STRUDEL_MCP_RUNTIME_ENDPOINT`;
-  `strudel-mcp` validates loopback host before connecting.
-- `:StrdlGrantMcpEval` generates the token and writes it only to the
-  allow-listed `runtime_grant` field of the ADR-0082 context snapshot while
-  active; it is never printed, logged or placed in an env var.
-- `:StrdlRevokeMcpEval`, `VimLeavePre` and disabling
-  `editor.mcp.runtime_eval` revoke the token and stop in-flight evaluation.
-
-## Security review result (2026-12-26) — Phase 0 BLOCKED
-
-A read-only security-auditor review of this design, the two ADRs and the
-existing `strdl-nvim` helper found that the original A1 design is **not
-acceptably isolated for untrusted JavaScript**. Token authentication controls
-who may submit code, not what admitted code can do. The reused Chromium page
-is unmuted, network-capable and bound to Node `exposeFunction` helpers, with
-shared REPL state and no cancellable renderer. Static 3A detection is a user
-prefilter, not an egress control.
-
-High-severity findings (must be resolved in the design before Phase 1):
-
-- **F-1 (muted not enforced):** `browser.mjs` explicitly removes
-  `--mute-audio`; evaluated JS can call `.play()` / `initAudio()`.
-  `audible: false` was an assertion, not an enforced property.
-- **F-2 (egress bypass):** `fetch`, `WebSocket`, `import()`, dynamic URL
-  construction and startup sample maps (`runtime.network.sample_maps` defaults
-  on) bypass static URL checks; browser-level egress denial is required.
-- **F-3 (host privileges and Node bindings):** same-user Chromium/Node process
-  inherits the environment and exposes `__strdlEmitLog` /
-  `__strdlEmitInlineImage` into the page; "no secrets passed in" is not
-  sufficient.
-- **F-4 (shared page and uncancellable renderer):** a busy loop blocks the
-  operator's live-coding REPL; Playwright `page.evaluate()` has no cancellation
-  primitive; `max_ms` alone cannot interrupt renderer execution.
-- **F-5 (token in frequently rewritten context snapshot):** same-user theft,
-  revocation lag, idle-TTL inconsistency and `metadata`/read TOCTOU.
-
-Medium/low findings: F-6 listener framing/connection/rate limits; F-7 ADR-0071
-denylist too permissive for muted mode (need strict allowlist and forced
-`--mute-audio`); F-8 Phase 0 deferred the real isolation controls; F-9
-renderer CPU/memory and persistent timers need process kill and heap limits;
-F-10 contradictory `network_samples_blocked` / `evaluated` semantics; F-11
-endpoint grammar must be literal `http://127.0.0.1:<port>` only.
-
-Required design revisions (awaiting operator approval before amending D-12
-and ADR-0083):
-
-1. Dedicated muted Chromium process with `--mute-audio`, strict flag allowlist
-   (ignore operator `launch_args`/`chromium`/`url`/`soundfonts`/`websocket`),
-   no Node `exposeFunction` bindings, sanitized environment, heap limit.
-2. Browser-enforced egress denial (`sample_maps=0`, blocked routes/CSP,
-   verified no startup sample-map or obfuscated network requests).
-3. Hard-kill and respawn on timeout or revocation; no shared REPL state.
-4. Dedicated `0600` grant channel in a `0700` directory with absolute expiry,
-   synchronous revocation, `O_NOFOLLOW` read, and `runtime_grant` stripped
-   from every `strudel://session/*` resource projection.
-5. Listener pre-parse line cap, connection cap, idle timeout, invalid-token
-   backoff, socket rotation on revocation, literal loopback endpoint grammar.
-6. Pin one `network_samples_blocked` contract: static prefilter rejection is
-   an explicit `evaluated: false` error; browser-level egress blocking sets
-   `network_samples_blocked: true` with bounded partial events.
+1. **Static prefilter (coarse user-facing check, not a security control):**
+   case-insensitive detection of `http(s)://`, `strudel.json`, and
+   `samples('...')` / `samples("...")` arguments containing `github:` or
+   `shabda:`. Mini-notation `:` is not treated as a network indicator. On a
+   match, return an explicit **error** `network_samples_blocked` with
+   `evaluated: false` and no events — never an empty success.
+2. **Browser-enforced denial (authoritative security control):** if source
+   passes the prefilter but attempts obfuscated egress (`fetch`,
+   `WebSocket`, dynamic URL, `import()`, WebRTC), the browser-layer controls
+   abort the request and the success response sets
+   `network_samples_blocked: true`, `truncated: true` with bounded partial
+   events. Never claim complete results.
 
 ## Phase 0 exit checklist
 
-- [ ] Operator approves the revised isolated-process design above.
-- [ ] D-12 and ADR-0083 are amended to match the revised design.
-- [ ] Revised threat model, wire envelope and detection rules are reviewed
-      with no unresolved high risk.
-- [ ] No listener or evaluation endpoint code has been written yet.
+- [x] Operator approves dedicated-process design, raw TCP NDJSON (N-1) and
+      same-UID out-of-scope residual risk with protocol hardening (N-2).
+- [x] Threat model operative sections reconciled with D-12 and ADR-0083
+      (endpoint grammar, ≤ 60 s grant, error-code semantics).
+- [ ] Amended D-12 and ADR-0083 committed in both repositories.
+- [x] Reconciled design passed final security re-review on 2026-12-26 with no
+      unresolved high risk; N-7 WebRTC mitigation and revocation control
+      schema folded into this document for Phase 1.
+- [x] No listener or evaluation endpoint code has been written yet.
+
+## Review history
+
+- First review (2026-12-26) blocked the initial A1 draft on F-1..F-5
+  (unmuted shared page, egress bypass, host bindings, uncancellable renderer,
+  snapshot token) plus F-6..F-11.
+- Second review (2026-12-26) confirmed the revised architecture but blocked
+  on N-1 framing contradiction, N-2 same-UID trust, N-3 egress specifics,
+  N-4 mute/flag specifics, N-5 kill precision and N-6 document consistency.
+- Final review (2026-12-26): **PASS** — N-1..N-6 resolved or explicitly
+  operator-accepted, no high-severity issue remains; Phase 0 accepted and
+  Phase 1 may begin. Non-blocking N-7 (WebRTC/UDP) mitigation and the
+  `revoke` control schema were folded into this document.

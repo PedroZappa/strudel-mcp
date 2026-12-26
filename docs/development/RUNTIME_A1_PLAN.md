@@ -5,27 +5,30 @@ and `strdl-nvim` ADR-0083 (options 1A + 2A + 3A). It is a plan, not an
 implementation record; each phase has explicit dependencies and exit criteria.
 See [`TIER4_DESIGN.md`](TIER4_DESIGN.md) for the architecture and evidence.
 
-## Phase 0 — Security design gate (BLOCKED: 2026-12-26 review findings)
+## Phase 0 — Security design gate (revised 2026-12-26)
 
-Security review blocked Phase 0 on five high-severity gaps (F-1..F-5); see
-[`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md). Phase 1 must not
-begin until the operator approves the revised isolated-process design and
-the two ADRs are amended.
+Security review blocked the initial A1 draft on five high-severity gaps
+(F-1..F-5); see [`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md).
+The operator approved the revised dedicated-process design, raw TCP NDJSON
+framing (N-1) and same-UID out-of-scope residual risk with protocol hardening
+(N-2); both ADRs and [`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md)
+were reconciled to N-1..N-6. Phase 0 exit requires a clean security re-review.
 
 Tasks:
-- Write the threat model for a loopback JSON-lines evaluation listener with
-  token auth, covering untrusted JS, file/env exfiltration, network egress,
-  resource exhaustion, CDP/flag abuse, stdout hygiene and cross-session
-  leakage.
-- Pin the wire envelope: request `source`, `max_events`, `max_ms`, `token`;
-  response `events`, `cycle_duration`, `truncated`, `runtime_version`,
-  `evaluated: true`, `audible: false`, `network_samples_blocked`.
-- Pin network-map detection: static detection of `http(s)://`, `strudel.json`
-  and shortcut sample-map URLs before evaluation; blocked by default (3A).
-- Run a security review of the design before any listener is written.
+- Threat model for a dedicated muted Chromium process with loopback
+  token-authenticated listener, treating evaluated JS as hostile.
+- Pin the wire envelope: raw TCP NDJSON at `127.0.0.1:<port>`, request
+  `source`, `max_events`, `max_ms`, `token`, `generation`; response `events`,
+  `cycle_duration`, `truncated`, `runtime_version`, `evaluated: true`,
+  `audible: false`, `network_samples_blocked`, plus numeric listener caps.
+- Pin browser-enforced egress denial as the security control; static
+  network-map detection (3A) is only a coarse prefilter.
+- Pin dedicated grant storage (≤ 60 s absolute TTL, `fstat` on fd,
+  synchronous atomic revoke, socket rotation + generation epoch), exact muted
+  flag/env allowlist, process-group kill and respawn backoff.
 
-Exit criteria: operator and security review accept the threat model, envelope
-and detection rules; no listener code exists yet.
+Exit criteria: reconciled design passes security re-review with no unresolved
+high risk; no listener code exists yet.
 
 ## Phase 1 — `strdl-nvim` helper opt-in muted endpoint
 
@@ -33,18 +36,23 @@ Depends on: Phase 0.
 
 Tasks:
 - Add `editor.mcp.runtime_eval` (default `enable = false`, `endpoint = false`,
-  `grant_ttl_ms = 300000`, `max_events = 200`, `max_ms = 2000`) with config
+  `grant_ttl_ms = 60000`, `max_events = 200`, `max_ms = 2000`) with config
   validation and `:checkhealth strdl` status (never prints the token).
 - Add `:StrdlGrantMcpEval` / `:StrdlRevokeMcpEval` commands and Lua API;
-  generate a random session-scoped token with idle TTL; revoke on disable,
-  session end and `VimLeavePre`.
-- Add a loopback-only JSON-lines listener on the existing hidden helper, bound
-  to `127.0.0.1` ephemeral port with token auth and ADR-0071 flag policy;
-  reject CDP flags and sandbox-weakening flags; never start audio or touch
-  audio consent.
-- Route requests through the existing muted evaluation path with strict
-  bounds, network-map refusal (3A), cancellation and explicit structured
-  errors; never return silent empty results.
+  generate a random 256-bit session-scoped token with ≤ 60 s absolute TTL in a
+  dedicated `0600` file in a `0700` directory; revoke via unlink + atomic
+  clear, socket rotation and generation epoch on disable, `VimLeavePre` and
+  explicit revoke.
+- Launch a pinned Playwright bundled Chromium process with forced
+  `--mute-audio`, strict flag/env allowlist (ignore operator overrides),
+  no `exposeFunction` or `addInitScript` Node bridges, pinned JS heap flag
+  and two-layer browser + resolver egress denial.
+- Add a raw TCP NDJSON listener on `127.0.0.1` ephemeral port with token and
+  generation checks, pinned line/connection/idle/rate caps and invalid-token
+  backoff; process-group kill + respawn backoff on timeout or revocation.
+- Route requests through the dedicated muted evaluation path with strict
+  bounds, coarse prefilter (3A), browser-level egress blocking and explicit
+  structured errors; never return silent empty results.
 - Document in `doc/strdl.txt`, `docs/PLUGIN_SKELETON.md`,
   `docs/MCP_CONTEXT_MANUAL.md` and ADR-0083 verification notes; add
   deterministic specs with a fake listener/evaluator.
@@ -60,9 +68,9 @@ Tasks:
 - Add MCP-independent `PatternRuntime` trait and `UnavailablePatternRuntime`
   fallback in `strudel-core`; no MCP types in the domain layer.
 - Add `LoopbackPatternRuntime` configured by `STRUDEL_MCP_RUNTIME_ENDPOINT`
-  (1A), sending the grant token obtained from an allow-listed
-  `runtime_grant` field in the existing ADR-0082 session context snapshot
-  (written only while `:StrdlGrantMcpEval` is active, never logged).
+  (1A, literal loopback grammar only), reading the grant token from the
+  dedicated `0600` grant file with `O_NOFOLLOW`, ownership/mode and absolute
+  expiry checks; never log the token or project it into any MCP resource.
 - Add `strudel_pattern_events` tool with explicit schemas, `evaluated: true`,
   `audible: false`, `truncated`, `network_samples_blocked`, runtime version
   provenance and structured errors for consent denied, timeout, invalid
