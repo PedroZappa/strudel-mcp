@@ -158,14 +158,10 @@ AGPL-3.0-or-later. The full project license text is in `LICENSE`.
 
 ## npm dependencies by declared license
 
-### AGPL-3.0-only
-
-- strudel-formatter 0.1.0
-- tree-sitter-strudel 2.0.3
-
 ### AGPL-3.0-or-later
 
-- strudel-lsp-server 1.7.0
+- strudel-formatter 0.2.0
+- strudel-lsp-server 1.8.0
 - tree-sitter-strudel 2.2.1
 
 The installed AGPL npm packages ship their own `LICENSE` files. If `node_modules/`
@@ -202,6 +198,7 @@ revision.
 
 ## Outstanding
 
-- Counsel review of AGPL-3.0-only / AGPL-3.0-or-later compatibility,
-  combined-work scope and network-service applicability before publication
-  (D-04/D-10). This is engineering risk assessment, not legal advice.
+- Counsel review of combined-work scope, AGPL §13 applicability and
+  source-offer adequacy before publication (D-04/D-10). All AGPL components
+  in the resolved graph declare AGPL-3.0-or-later. This is engineering risk
+  assessment, not legal advice.

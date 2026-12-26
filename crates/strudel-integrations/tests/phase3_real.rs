@@ -43,6 +43,39 @@ async fn real_lsp_returns_diagnostics_for_invalid_source() {
     assert!(diagnostics.iter().any(|item| item.code == "unknown-global"));
 }
 
+/// Regression: repeated diagnostics calls on one URI must reflect the current
+/// source, not a `publishDiagnostics` notification left over from `didClose`.
+#[tokio::test]
+async fn real_lsp_diagnostics_do_not_reuse_stale_notifications() {
+    if !Path::new(LSP).exists() {
+        eprintln!("skip: npm backend not installed");
+        return;
+    }
+    let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
+    let first = adapter
+        .diagnostics(&request("notARealFunction(\"x\")"))
+        .await
+        .expect("first diagnostics succeed");
+    assert!(first.iter().any(|item| item.code == "unknown-global"));
+
+    let second = adapter
+        .diagnostics(&request("otherMissingSymbol()"))
+        .await
+        .expect("second diagnostics succeed");
+    assert!(
+        second
+            .iter()
+            .any(|item| item.message.contains("otherMissingSymbol")),
+        "expected diagnostics for the second source, got: {second:?}"
+    );
+    assert!(
+        !second
+            .iter()
+            .any(|item| item.message.contains("notARealFunction")),
+        "stale diagnostics from the first source leaked into the second call: {second:?}"
+    );
+}
+
 #[tokio::test]
 async fn real_lsp_explains_a_valid_expression() {
     if !Path::new(LSP).exists() {

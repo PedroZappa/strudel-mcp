@@ -1,16 +1,17 @@
 # Integration investigation: mini-notation intelligence
 
 Status: Phase 0 read-only investigation, synthesized from the four sibling
-project investigations. No parser was written or executed in this repository.
+project investigations, with dependency versions updated on 2026-12-26. No
+parser was written or executed in this repository.
 
 ## Where mini-notation intelligence actually lives
 
 | Component | What it provides | Reusable from Rust? |
 |---|---|---|
 | `tree-sitter-strudel` 2.2.1 (Rust, AGPL-3.0-or-later) | Structural CST inside double-quoted strings and untagged template literals; `mini_pattern` and 18 related node types reached via `child_by_field_name("pattern")` | Yes, directly as a linked crate |
-| `strudel-lsp-server` 1.7.0 (Node, AGPL-3.0-or-later) | Hand-written lexer + recovery AST with 19 token kinds and 4 structural issue codes; mini-aware diagnostics/hover/completion when called through LSP | Only indirectly: LSP projections; raw token/AST JSON is internal, reachable only by unsupported deep import or a new headless adapter |
+| `strudel-lsp-server` 1.8.0 (Node, AGPL-3.0-or-later) | Hand-written lexer + recovery AST with 19 token kinds and 4 structural issue codes; mini-aware diagnostics/hover/completion when called through LSP | Only indirectly: LSP projections; raw token/AST JSON is internal, reachable only by unsupported deep import or a new headless adapter |
 | `strudel-atlas` 0.1.0 (Rust, crates.io, AGPL-3.0-or-later) | 12 `mini_notation_operator` entities with `symbol`, semantics, operand/nesting rules, examples; ranked symbol matching in `search_entities` | Yes, via library types; `parser_mappings` are currently empty |
-| `strudel-formatter` 0.1.0 (Node, AGPL) | Treats mini-notation as opaque and preserves it verbatim | Yes, via a Node adapter; no restructuring |
+| `strudel-formatter` 0.2.0 (Node, AGPL-3.0-or-later) | Treats mini-notation as opaque and preserves it verbatim | Yes, via a Node adapter; no restructuring |
 
 The upstream Strudel parser is `@strudel/mini` (krill PEG grammar),
 `AGPL-3.0-or-later`. The LSP pins 1.2.6 only as a devDependency for corpus and

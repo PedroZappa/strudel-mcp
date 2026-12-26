@@ -1,10 +1,10 @@
 # Integration investigation: strudel-formatter
 
-Status: Phase 0 read-only investigation. No files outside this repository were
-modified; no packages were installed and no build or test suite was run.
-Findings come from the local checkout at `../strudel-formatter`, its published
-npm metadata, and read-only smoke calls against the already-built `.build/`
-output in that checkout.
+Status: Phase 0 read-only investigation, with dependency and license facts
+updated on 2026-12-26 after the `0.2.0` upgrade. The original findings came
+from the local checkout at `../strudel-formatter`, its published npm metadata,
+and read-only smoke calls against the already-built `.build/` output in that
+checkout.
 
 ## Identity and distribution
 
@@ -12,15 +12,16 @@ output in that checkout.
 |---|---|
 | Local directory | `../strudel-formatter` |
 | npm package | `strudel-formatter` (unscoped) |
-| Version | `0.1.0` (`latest` on npm since 2026-12-02) |
+| Version | `0.2.0` (`latest` on npm since 2026-12-22) |
 | Language | TypeScript compiled to CommonJS in `.build/` |
-| License | **AGPL-3.0-only** |
+| License | **AGPL-3.0-or-later** (0.1.0 declared AGPL-3.0-only) |
 | Node engine | `>=18` |
-| Runtime dependencies | `tree-sitter@0.25.1`, `tree-sitter-strudel@2.0.3` (exact pins) |
+| Runtime dependencies | `tree-sitter@0.25.1`, `tree-sitter-strudel@2.2.1` (exact pins) |
 | `bin` entry | **none** — no CLI exists |
 
-The README's `npm install strudel-formatter@0.1.0` matches the registry. Some
-upstream docs still say "prepared but not yet published"; those are stale.
+This project pins `strudel-formatter@0.2.0`. The smoke output below is from the
+Phase 0 `0.1.0` investigation; the exported API, defaults, diagnostic codes
+and well-formed output are unchanged in `0.2.0`.
 
 ## Architecture and public API
 
@@ -75,10 +76,10 @@ boundary must be supplied by this project.
 
 ## Relationship to the other components
 
-- Formatter depends on tree-sitter-strudel **2.0.3**; the local parser checkout
-  and strudel-lsp-server use **2.2.1**. Parser recovery output is explicitly
-  not stable across versions, so keep installations isolated.
-- strudel-lsp-server **1.7.0** already depends on `strudel-formatter@0.1.0` and
+- Formatter `0.2.0` now depends on tree-sitter-strudel **2.2.1**, the same
+  parser version used by the Rust crate and strudel-lsp-server. Parser recovery
+  output is still explicitly not stable across versions, so pin exactly.
+- strudel-lsp-server **1.8.0** already depends on `strudel-formatter@0.2.0` and
   exposes `textDocument/formatting` / `textDocument/rangeFormatting` that
   delegate to it. Range formatting currently returns whole-document edits.
 - The LSP project loads the formatter's CommonJS entry points through a typed
@@ -128,21 +129,20 @@ upstream. An idempotency check and tests for `FormatterConfigError` and
 
 1. **Node runtime and npm install required.** Installing packages and adding a
    runtime dependency need explicit approval (global standards §6/§7).
-2. **AGPL-3.0-only.** Formatter and its pinned parser declare AGPL-3.0-only. Running a
-   separate process over stdio is commonly treated differently from linking,
-   but bundling or distributing the adapter with the binary needs legal review.
+2. **AGPL-3.0-or-later.** Formatter `0.2.0` and its pinned parser `2.2.1` now
+   declare the same license as this project; legal review before distribution
+   still covers AGPL compliance and source availability (D-04/D-10).
 3. **No upstream transport.** A small adapter must be owned and tested here.
 4. **Stale docs.** Registry/lockfile are authoritative over "not published"
    statements in upstream docs.
-5. **Parser version mismatch.** Keep 2.0.3 (formatter) and 2.2.1 (parser used
-   elsewhere) isolated.
+5. **Exact parser pin.** Keep the npm and Rust parser pins aligned at `2.2.1`.
 6. **No mini-notation restructuring.** The formatter only preserves pattern
    content; structured mini-notation output must come from another component.
 
 ## Recommendation
 
 Defer `strudel_format` until the first milestone is working. When implemented,
-treat `strudel-formatter@0.1.0` as an external engine behind a thin, persistent
+treat `strudel-formatter@0.2.0` as an external engine behind a thin, persistent
 Node adapter, mirror its result/diagnostic types in MCP-independent Rust domain
 types, and reuse its fixture corpus for integration tests. Do not port the
 formatter rules.

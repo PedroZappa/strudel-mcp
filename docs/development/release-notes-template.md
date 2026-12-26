@@ -4,8 +4,9 @@
 
 First public release of the stdio MCP server for Strudel language intelligence.
 It reuses Strudel Atlas (`=0.1.0` pinned from crates.io), tree-sitter-strudel
-2.2.1, strudel-lsp-server 1.7.0 and strudel-formatter 0.1.0. The distribution
-is the staged directory `dist/strudel-mcp/`.
+2.2.1, strudel-lsp-server 1.8.0 and strudel-formatter 0.2.0, all declaring
+AGPL-3.0-or-later. The distribution is the staged directory
+`dist/strudel-mcp/`.
 
 ## Source offer
 
@@ -55,13 +56,13 @@ tagging):
 
 - `make verify` (`cargo fmt --all -- --check`, `cargo check --workspace
   --all-targets --locked`, `cargo clippy --workspace --all-targets --locked --
-  -D warnings`, `cargo test --workspace --locked`): passed, 50 tests, 0 failed,
+  -D warnings`, `cargo test --workspace --locked`): passed, 51 tests, 0 failed,
   including real npm-backed LSP/formatter integration tests and raw stdio
   protocol tests.
 - `make package`: passed; staged binary, notices, license texts and manifests
   under `dist/strudel-mcp/`.
 - Clean-checkout `make check` in a copy without `.git`, `target`, `dist` or a
-  sibling `strudel-atlas` checkout: passed, 50 tests; `cargo tree -p
+  sibling `strudel-atlas` checkout: passed, 51 tests; `cargo tree -p
   strudel-integrations -i strudel-atlas` reported registry `v0.1.0`.
 - `git diff --check`: clean.
 - `strings dist/strudel-mcp/strudel-mcp`: includes the source-offer URL.
@@ -72,7 +73,7 @@ tagging):
   upstream headless adapter.
 - `strudel_find_examples` and `strudel_api_metadata` remain deferred.
 - Windows and macOS builds are not yet verified.
-- 6 of 137 resolved packages ship no license text file (the three workspace
+- 6 of 136 resolved packages ship no license text file (the three workspace
   crates are covered by root `LICENSE`; `r-efi 7.2.0`, `tree-sitter 0.25.10`
   and `valuable 0.1.1` ship only declared SPDX expressions).
 

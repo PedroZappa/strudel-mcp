@@ -80,12 +80,9 @@ distribution remains blocked until publication or vendoring is chosen.
 ## D-04 — AGPL-3.0-or-later posture
 
 **Context.** `strudel-atlas` 0.1.0, `tree-sitter-strudel` 2.2.1 (linked into
-the Rust binary), `strudel-lsp-server` 1.7.0, and this project declare
-**AGPL-3.0-or-later** (earlier `tree-sitter-strudel` 1.1.x releases were MIT but
-lack the current mini CST). `strudel-formatter` 0.1.0 and its pinned
-`tree-sitter-strudel` 2.0.3 still declare **AGPL-3.0-only**. Compatibility of
-those remaining AGPL-3.0-only npm packages with the chosen project license
-belongs in the release legal review.
+the Rust binary), `strudel-lsp-server` 1.8.0, `strudel-formatter` 0.2.0, and
+this project all declare **AGPL-3.0-or-later** (earlier `tree-sitter-strudel`
+1.1.x releases were MIT but lack the current mini CST).
 Spawning a separate process over stdio is commonly treated differently from
 linking, but embedding or redistributing upstream code or generated snapshots
 may create distribution obligations. This is an engineering risk assessment,
@@ -104,6 +101,11 @@ not legal advice.
 formatter at arm's length as subprocesses. Legal review is required before
 release, and the project's own license remains to be chosen. Option 4 may be
 explored but does not unblock local work.
+
+**Update (2026-12-26).** Upgrading to `strudel-lsp-server@1.8.0` and
+`strudel-formatter@0.2.0` removed the last AGPL-3.0-only packages from the
+dependency graph: every AGPL component now declares AGPL-3.0-or-later, matching
+this project's license.
 
 **Consequences.** Structural inspection can be implemented now. AGPL questions
 remain for release, especially for the linked parser and any embedded generated
@@ -145,10 +147,9 @@ tools with real integration tests.
 ## D-07 — License of strudel-mcp itself
 
 **Context.** After Atlas added AGPL-3.0-or-later, every component this server links
-or embeds is AGPL-3.0-or-later except the formatter subprocess: Atlas,
-tree-sitter-strudel 2.2.1 and strudel-lsp-server 1.7.0 match the project
-license, while strudel-formatter 0.1.0 (and its pinned parser 2.0.3) declares
-AGPL-3.0-only.
+or embeds declares AGPL-3.0-or-later: Atlas, tree-sitter-strudel 2.2.1,
+strudel-lsp-server 1.8.0 and strudel-formatter 0.2.0 all match the project
+license.
 A distributed binary containing Atlas code and the linked parser is very likely
 a derivative work requiring AGPL-3.0-or-later compatibility. The global
 engineering standard forbids selecting or changing a project license without
@@ -218,10 +219,10 @@ Atlas checkout.
 ## D-10 — AGPL release compliance
 
 **Context.** The distributed binary links AGPL-3.0-or-later Atlas and
-tree-sitter code, and ships AGPL-3.0-or-later LSP backend 1.7.0 plus
-AGPL-3.0-only formatter 0.1.0 (with parser 2.0.3). `LICENSE` and source attribution are present,
-but a release must state how corresponding source is offered and preserve
-upstream notices.
+tree-sitter code, and ships AGPL-3.0-or-later LSP backend 1.8.0 plus
+AGPL-3.0-or-later formatter 0.2.0 (with parser 2.2.1). `LICENSE` and source
+attribution are present, but a release must state how corresponding source is
+offered and preserve upstream notices.
 
 **Options.** Use the public repository as the source offer; ship a source
 archive with each release; obtain a legal review before publishing.

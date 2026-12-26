@@ -1,8 +1,8 @@
 # Integration investigation: strudel-lsp-server
 
-Status: Phase 0 read-only investigation. No files outside this repository were
-modified; no packages were installed and no builds or tests were run. Findings
-come from the local checkout at `../strudel-lsp-server`, its docs/tests, and a
+Status: Phase 0 read-only investigation, with dependency and version facts
+updated on 2026-12-26 after the `1.8.0` upgrade. The original findings came
+from the local checkout at `../strudel-lsp-server`, its docs/tests, and a
 read-only npm registry metadata fetch.
 
 ## Identity and distribution
@@ -11,16 +11,19 @@ read-only npm registry metadata fetch.
 |---|---|
 | Local directory | `../strudel-lsp-server` |
 | npm package | `strudel-lsp-server` |
-| Version | `1.7.0` (`latest` on npm since 2026-12-22) |
+| Version | `1.8.0` (`latest` on npm since 2026-12-25) |
 | License | **AGPL-3.0-or-later** |
 | Language/runtime | TypeScript ESM on Node `^24 \|\| ^26`, npm `>=11 <12` |
 | Binary | `strudel-lsp-server` → `dist/src/server.js` |
 | Transport | stdio only; JSON-RPC with `Content-Length: N\r\n\r\n<UTF-8 JSON>` framing |
 | Root library export | **none** (`main`/`exports` absent) |
 
-Runtime dependencies are exact pins: `strudel-formatter@0.1.0`,
+Runtime dependencies are exact pins: `strudel-formatter@0.2.0`,
 `tree-sitter@0.25.1`, `tree-sitter-strudel@2.2.1`,
 `vscode-languageserver@11.0.1`, `vscode-languageserver-textdocument@1.0.16`.
+Version `1.8.0` is an additive MINOR over `1.7.0`: the advertised capability
+matrix, configuration keys and defaults, diagnostic codes and diagnostic
+sources are unchanged (upstream ADR-192–194).
 `server/` and `client/` are quarantined legacy prototypes and are not published.
 
 ## Architecture relevant to MCP
@@ -168,12 +171,11 @@ extraction of the pinned metadata snapshot for documentation tools.
 1. **Node 24 or 26 runtime required** for the LSP child process; native
    tree-sitter prebuilds are validated on Linux x64, macOS arm64, and Windows
    x64, best-effort elsewhere.
-2. **AGPL-3.0-or-later** declared for the server (1.7.0) and its parser
-   (2.2.1); the `strudel-formatter 0.1.0` subprocess dependency and its parser
-   2.0.3 still declare AGPL-3.0-only. Spawning a separate
-   stdio process is the conservative posture; embedding or redistributing
-   upstream JS/generated snapshots may create distribution obligations. Legal
-   review required before bundling.
+2. **AGPL-3.0-or-later** declared for the server (1.8.0), its parser (2.2.1),
+   `strudel-formatter` (0.2.0) and all of their dependencies. Spawning a
+   separate stdio process is the conservative posture; embedding or
+   redistributing upstream JS/generated snapshots may create distribution
+   obligations. Legal review required before bundling.
 3. **No structured mini AST or full semantic JSON over LSP** — blocks the
    literal `strudel_parse_mini`/`strudel_pattern_structure` contracts.
 4. **Parser gaps**: `%` and `??` are rejected by the pinned grammar; two
@@ -184,7 +186,7 @@ extraction of the pinned metadata snapshot for documentation tools.
 
 ## Recommendation
 
-Use `strudel-lsp-server@1.7.0` as the language-intelligence subprocess for
+Use `strudel-lsp-server@1.8.0` as the language-intelligence subprocess for
 `strudel_validate`, `strudel_diagnostics`, and `strudel_explain` once the
 minimal MCP server is working. Do not depend on it for mini-notation AST output
 or for authoritative API documentation; those require a separate adapter or

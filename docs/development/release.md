@@ -7,13 +7,14 @@ recorded in `docs/architecture/decisions.md` as D-09 and D-10.
 
 ## Current state
 
-- Workspace builds and `make check` passes: 50 tests, Clippy clean.
+- Workspace builds and `make check` passes: 51 tests, Clippy clean.
 - Release binary: `target/release/strudel-mcp`, about **10.0 MB** on Linux x64.
 - `LICENSE` contains the full AGPL-3.0 text with project attribution.
 - Atlas data, manifest and source catalog are embedded at compile time; the
   released binary does not need a runtime `data/` directory.
-- Node backends are pinned in `package.json`: `strudel-lsp-server@1.7.0`,
-  `strudel-formatter@0.1.0`. `node_modules` is gitignored.
+- Node backends are pinned in `package.json`: `strudel-lsp-server@1.8.0`,
+  `strudel-formatter@0.2.0` (both AGPL-3.0-or-later, sharing
+  `tree-sitter-strudel@2.2.1`). `node_modules` is gitignored.
 - Default backend paths are computed from `CARGO_MANIFEST_DIR`, which works in
   this checkout but needs configuration in an installed layout.
 - The Atlas crate is pinned from crates.io as `strudel-atlas =0.1.0`
@@ -38,10 +39,10 @@ checkout.
 
 ### D-10 — AGPL release compliance
 
-The project links AGPL-3.0-or-later Atlas and tree-sitter code, ships an
-AGPL-3.0-or-later LSP backend, and depends on an AGPL-3.0-only formatter
-subprocess. AGPL distribution normally requires source availability and
-preservation of notices.
+The project links AGPL-3.0-or-later Atlas and tree-sitter code, ships
+AGPL-3.0-or-later LSP and formatter backends, and has no AGPL-3.0-only packages
+in its resolved graph. AGPL distribution normally requires source availability
+and preservation of notices.
 `LICENSE` and embedded source attribution are present, but the release must
 state how the corresponding source is offered and include upstream notices.
 

@@ -36,7 +36,7 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 - `STRUDEL_MCP_*` environment overrides for LSP command, Node runtime,
   formatter bridge, limits and optional Atlas data root.
 - `THIRD_PARTY_NOTICES.md` and `scripts/collect_license_texts.py` (`make
-  license-texts`), staging 131 license text sets with an `licenses/INDEX.md`
+  license-texts`), staging 130 license text sets with an `licenses/INDEX.md`
   inventory in the release package.
 - `repository` metadata in all crates and a startup source-offer log on stderr,
   so the corresponding-source URL appears in binary metadata.
@@ -47,15 +47,20 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
   dependency; a clean-checkout `make check` passes without the Atlas checkout.
 - Adapted the Atlas adapter to upstream `Atlas::from_json` and its
   `Entity::Generic` variant, removing the local ID/alias index.
-- Upgraded `tree-sitter-strudel` to `=2.2.1` and `strudel-lsp-server` to
-  `1.7.0`, both declaring AGPL-3.0-or-later like `strudel-atlas` and
-  `strudel-mcp`; `strudel-formatter 0.1.0` and its pinned parser 2.0.3 remain
-  AGPL-3.0-only and are the remaining mixed-license subprocess dependency.
+- Upgraded `tree-sitter-strudel` to `=2.2.1`, `strudel-lsp-server` to `1.8.0`
+  and `strudel-formatter` to `0.2.0`. Every AGPL component in the Rust and npm
+  graphs now declares AGPL-3.0-or-later, matching `strudel-atlas` and
+  `strudel-mcp`; the npm tree deduplicates onto `tree-sitter-strudel@2.2.1`.
 - Simplified `Makefile` format targets to `cargo fmt --all` now that the
   workspace has no external path dependency.
 
 ### Fixed
 
+- LSP diagnostics now advertise pull-diagnostics support during `initialize`,
+  so repeated `strudel_validate`/`strudel_diagnostics` calls on the same URI
+  cannot consume a stale `publishDiagnostics` notification from `didClose`.
+  A real-backend regression test covers consecutive calls with different
+  sources.
 - Operator-reported `large_inspect` failure: child nodes were stored twice in
   the CST, turning a 20 KB source into a 194 MB response. `fields` now stores
   indices into `children`, the request node limit is authoritative, and the

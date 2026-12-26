@@ -223,7 +223,9 @@ impl LspAdapter {
                 json!({
                     "processId": null,
                     "rootUri": null,
-                    "capabilities": {},
+                    "capabilities": {
+                        "textDocument": { "diagnostic": {} }
+                    },
                     "clientInfo": {"name": "strudel-mcp", "version": "0.1.0"},
                     "workspaceFolders": null,
                 }),
