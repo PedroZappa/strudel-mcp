@@ -1,6 +1,7 @@
 # Phase 6 — release plan
 
-Status: **packaging implemented; no release cut**. D-09 chose to publish
+Status: **0.1.0 released at `v0.1.0` on 2026-12-26**
+(https://github.com/PedroZappa/strudel-mcp/releases/tag/v0.1.0). D-09 chose to publish
 `strudel-atlas` to crates.io and pin it; D-10 chose the public repository as
 the AGPL source offer. This document owns the release checklist; decisions are
 recorded in `docs/architecture/decisions.md` as D-09 and D-10.

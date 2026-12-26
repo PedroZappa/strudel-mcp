@@ -22,6 +22,8 @@ active body.
   owns the Phase 2 Atlas guide-docs integration tasks and exit criteria.
 - [`../PLAN_GUIDE_DOCS.md`](../PLAN_GUIDE_DOCS.md) owns the cross-project guide
   docs dependency order and Phase 0 operator decisions.
+- [`docs/archive/PHASE-6-2026-12-26.md`](docs/archive/PHASE-6-2026-12-26.md)
+  holds the completed Phase 6 release record.
 - [`docs/archive/ROADMAP-2026-12-21.md`](docs/archive/ROADMAP-2026-12-21.md),
   [`docs/archive/PHASE-1-2026-12-21.md`](docs/archive/PHASE-1-2026-12-21.md) and
   [`docs/archive/PHASE-2-2026-12-21.md`](docs/archive/PHASE-2-2026-12-21.md),
@@ -47,28 +49,19 @@ active body.
 
 ## Current position
 
-Phases 0–5 are closed. The stdio server exposes six tools, a bounded Atlas
-resource namespace and six tool-grounded prompts. Atlas, tree-sitter, the pinned
-LSP and the pinned formatter are all exercised by real integration tests.
+Phases 0–6 are closed. `v0.1.0` is released on GitHub with the Linux x64
+binary archive. The stdio server exposes six tools, a bounded Atlas resource
+namespace and six tool-grounded prompts. Atlas, tree-sitter, the pinned LSP
+and the pinned formatter are all exercised by real integration tests.
 `strudel://atlas/entities/{id}` already serves full Atlas entity JSON, so the
-guide-docs work needs no new MCP tool. No active implementation item remains.
+guide-docs work needs no new MCP tool.
 
 ## Active work
 
-No active implementation items. Phase 6 is blocked on counsel review and
-publication approval; the cross-project guide-docs phase is blocked upstream.
+No active implementation items. The cross-project guide-docs phase is blocked
+upstream on operator decisions and `strudel-atlas 0.2.0`.
 
 ## Blocked / awaiting operator
-
-- [ ] **R-05 — Phase 6: distribution (P0 for release).** `strudel-atlas 0.1.0`
-  is pinned from crates.io, a clean-checkout `make check` passes, `0.1.0`
-  notes/changelog are staged for a GitHub release of `dist/`, D-10 chose the
-  public repository as the AGPL source offer, 0.1.0 is Linux x64 only, and the
-  `2.2.1`/`1.8.0`/`0.2.0` upgrade leaves no AGPL-3.0-only package in the
-  dependency graph. Remaining gates: counsel review of AGPL §13 and
-  source-offer adequacy (D-04/D-10), plus explicit approval to commit, tag
-  `v0.1.0` and publish. Owner of detail:
-  `docs/architecture/decisions.md` and `docs/development/release.md`.
 - [ ] **R-10 — Expose Atlas 0.2.0 guide docs (P1, Phase 2 of guide-docs plan).**
   Blocked on the parent plan's Phase 0 decisions (page scope and distribution
   route) and the published `strudel-atlas 0.2.0` crate (only `0.1.0` exists on
@@ -102,6 +95,7 @@ owning documents so a future decision does not rediscover it.
 | R-03 / Phase 3 — Language intelligence | 2026-12-21 | [`docs/archive/PHASE-3-2026-12-21.md`](docs/archive/PHASE-3-2026-12-21.md) |
 | R-04 / Phase 4 — Atlas resources | 2026-12-21 | [`docs/archive/PHASE-4-2026-12-21.md`](docs/archive/PHASE-4-2026-12-21.md) |
 | R-06 / Phase 5 — AI workflows | 2026-12-21 | [`docs/archive/PHASE-5-2026-12-21.md`](docs/archive/PHASE-5-2026-12-21.md) |
+| R-05 / Phase 6 — distribution | 2026-12-26 | [`docs/archive/PHASE-6-2026-12-26.md`](docs/archive/PHASE-6-2026-12-26.md) |
 
 ## Guiding constraints
 

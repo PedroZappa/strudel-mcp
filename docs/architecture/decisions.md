@@ -252,4 +252,4 @@ remains a release gate, not a development blocker.
 | D-07 | 6 | Decided: strudel-mcp is AGPL-3.0-or-later |
 | D-08 | 6 | Resolved upstream: source catalog has AGPL-3.0-or-later and attribution |
 | D-09 | 6 | Resolved: pinned `strudel-atlas =0.1.0` from crates.io; clean-checkout build verified |
-| D-10 | 6 | Decided: public repository as source offer; legal review still required |
+| D-10 | 6 | Resolved: public repository as source offer; operator cleared the release on 2026-12-26 |
