@@ -5,7 +5,12 @@ and `strdl-nvim` ADR-0083 (options 1A + 2A + 3A). It is a plan, not an
 implementation record; each phase has explicit dependencies and exit criteria.
 See [`TIER4_DESIGN.md`](TIER4_DESIGN.md) for the architecture and evidence.
 
-## Phase 0 — Security design gate (blocks all code)
+## Phase 0 — Security design gate (BLOCKED: 2026-12-26 review findings)
+
+Security review blocked Phase 0 on five high-severity gaps (F-1..F-5); see
+[`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md). Phase 1 must not
+begin until the operator approves the revised isolated-process design and
+the two ADRs are amended.
 
 Tasks:
 - Write the threat model for a loopback JSON-lines evaluation listener with
