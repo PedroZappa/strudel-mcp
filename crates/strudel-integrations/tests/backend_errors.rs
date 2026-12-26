@@ -15,7 +15,11 @@ use strudel_core::{AnalysisRequest, FormatRequest, Formatter, IntegrationError, 
 use strudel_integrations::{FormatterAdapter, LspAdapter};
 
 fn fixture_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("strudel-mcp-{name}-{}", id()));
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("system clock")
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("strudel-mcp-{name}-{}-{nonce}", id()));
     fs::create_dir_all(&dir).expect("create fixture dir");
     dir
 }
