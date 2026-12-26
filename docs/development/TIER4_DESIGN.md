@@ -6,8 +6,10 @@
 without that project's approval), and **A1 design accepted** in D-12 /
 `strdl-nvim` ADR-0083 with options 1A + 2A + 3A (muted read-only endpoint).
 This document owns the Tier 4 architecture options, evidence, recommendation
-and gates; [`ROADMAP.md`](../../ROADMAP.md) links here. It builds on the
-enforced boundaries in [`LIVE_CODING_PLAN.md`](LIVE_CODING_PLAN.md).
+and gates; [`ROADMAP.md`](../../ROADMAP.md) links here and
+[`RUNTIME_A1_PLAN.md`](RUNTIME_A1_PLAN.md) owns the phased A1 implementation.
+It builds on the enforced boundaries in
+[`LIVE_CODING_PLAN.md`](LIVE_CODING_PLAN.md).
 
 ## Problem and evidence
 

@@ -22,6 +22,8 @@ active body.
   owns the Tier 1–4 live-coding expansion, boundaries and exit criteria.
 - [`docs/development/TIER4_DESIGN.md`](docs/development/TIER4_DESIGN.md)
   owns the Tier 4 runtime-isolation and semantic-mini design and decisions.
+- [`docs/development/RUNTIME_A1_PLAN.md`](docs/development/RUNTIME_A1_PLAN.md)
+  owns the phased A1 muted runtime implementation plan.
 - [`docs/archive/R-14-B2-2026-12-26.md`](docs/archive/R-14-B2-2026-12-26.md)
   holds the completed Tier 4 B2 static-enrichment record.
 - [`docs/development/GUIDE_DOCS_HANDOFF.md`](docs/development/GUIDE_DOCS_HANDOFF.md)
