@@ -13,8 +13,8 @@ use tokio::{
     sync::Mutex,
     time::timeout,
 };
-
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
+const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 
 struct Inner {
     child: Child,
@@ -68,9 +68,16 @@ impl Inner {
                 break;
             }
             if let Some(value) = trimmed.strip_prefix("Content-Length:") {
-                length = Some(value.trim().parse::<usize>().map_err(|error| {
-                    backend_failed(&format!("invalid Content-Length: {error}"))
-                })?);
+                let parsed = value
+                    .trim()
+                    .parse::<usize>()
+                    .map_err(|error| backend_failed(&format!("invalid Content-Length: {error}")))?;
+                if parsed > MAX_RESPONSE_BYTES {
+                    return Err(backend_failed(&format!(
+                        "Content-Length {parsed} exceeds the {MAX_RESPONSE_BYTES} byte limit"
+                    )));
+                }
+                length = Some(parsed);
             }
         }
         let length = length.ok_or_else(|| backend_failed("missing Content-Length"))?;
@@ -102,7 +109,11 @@ impl Inner {
                 if let Some(error) = message.get("error") {
                     return Err(map_lsp_error(error));
                 }
-                return Ok(message.get("result").cloned().unwrap_or(Value::Null));
+                return message.get("result").cloned().ok_or_else(|| {
+                    backend_failed(&format!(
+                        "LSP response to {method} missing 'result' or 'error'"
+                    ))
+                });
             }
         }
     }
@@ -118,12 +129,15 @@ impl Inner {
 
     fn store_diagnostics(&mut self, params: &Value) {
         let Some(uri) = params["uri"].as_str() else {
+            eprintln!("warning: LSP publishDiagnostics notification missing 'uri': {params}");
             return;
         };
-        let items = params["diagnostics"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
+        let Some(items) = params["diagnostics"].as_array() else {
+            eprintln!(
+                "warning: LSP publishDiagnostics for {uri} missing 'diagnostics' array: {params}"
+            );
+            return;
+        };
         self.diagnostics
             .insert(uri.to_owned(), items.iter().map(map_diagnostic).collect());
     }
@@ -144,7 +158,7 @@ impl Inner {
             }
         })
         .await
-        .map_err(|_| backend_failed("diagnostic notification timed out"))?
+        .map_err(|_| backend_failed(&format!("timed out waiting for push diagnostics for {uri}")))?
     }
 
     fn clear_diagnostics(&mut self, uri: &str) {
@@ -172,6 +186,7 @@ impl Inner {
             json!({"textDocument": {"uri": uri}}),
         )
         .await
+        .map_err(|error| backend_failed(&format!("failed to close {uri}: {error}")))
     }
 
     fn position(request: &AnalysisRequest) -> Value {
@@ -231,7 +246,10 @@ impl LspAdapter {
                 }),
             )
             .await?;
-        inner.capabilities = result.get("capabilities").cloned().unwrap_or(Value::Null);
+        inner.capabilities = result
+            .get("capabilities")
+            .cloned()
+            .ok_or_else(|| backend_failed("LSP initialize response missing 'capabilities'"))?;
         inner.notify("initialized", json!({})).await?;
         Ok(Self {
             inner: Mutex::new(inner),
@@ -256,14 +274,22 @@ impl LanguageAnalyzer for LspAdapter {
                         json!({"textDocument": {"uri": request.uri}}),
                     )
                     .await;
-                inner.close(&request.uri).await.ok();
+                let close = inner.close(&request.uri).await;
                 let result = result?;
-                let items = result["items"].as_array().cloned().unwrap_or_default();
+                close?;
+                if result["kind"] == "unchanged" {
+                    return Ok(Vec::new());
+                }
+                let items = result["items"].as_array().ok_or_else(|| {
+                    backend_failed("pull diagnostics response missing 'items' array")
+                })?;
                 Ok(items.iter().map(map_diagnostic).collect())
             } else {
                 let result = inner.wait_for_diagnostics(&request.uri).await;
-                inner.close(&request.uri).await.ok();
-                result
+                let close = inner.close(&request.uri).await;
+                result?;
+                close?;
+                Ok(Vec::new())
             }
         })
     }
@@ -292,18 +318,21 @@ impl LanguageAnalyzer for LspAdapter {
                         json!({"textDocument": {"uri": request.uri}, "position": position}),
                     )
                     .await;
-                if let Ok(result) = result
-                    && let Some(detail) = hover_text(&result)
-                {
-                    explanations.push(Explanation {
-                        title: "Hover".to_owned(),
-                        detail,
-                        range: request.position.map(|position| strudel_core::SourceRange {
-                            start: position,
-                            end: position,
-                        }),
-                        doc_ids: Vec::new(),
-                    });
+                match result {
+                    Ok(result) => {
+                        if let Some(detail) = hover_text(&result) {
+                            explanations.push(Explanation {
+                                title: "Hover".to_owned(),
+                                detail,
+                                range: request.position.map(|position| strudel_core::SourceRange {
+                                    start: position,
+                                    end: position,
+                                }),
+                                doc_ids: Vec::new(),
+                            });
+                        }
+                    }
+                    Err(error) => return Err(with_method(error, "textDocument/hover")),
                 }
             }
             if signatures {
@@ -313,18 +342,23 @@ impl LanguageAnalyzer for LspAdapter {
                         json!({"textDocument": {"uri": request.uri}, "position": position}),
                     )
                     .await;
-                if let Ok(result) = result
-                    && let Some(signature) = result["signatures"].as_array().and_then(|v| v.first())
-                {
-                    explanations.push(Explanation {
-                        title: "Signature".to_owned(),
-                        detail: signature_text(signature),
-                        range: None,
-                        doc_ids: Vec::new(),
-                    });
+                match result {
+                    Ok(result) => {
+                        if let Some(signature) =
+                            result["signatures"].as_array().and_then(|v| v.first())
+                        {
+                            explanations.push(Explanation {
+                                title: "Signature".to_owned(),
+                                detail: signature_text(signature),
+                                range: None,
+                                doc_ids: Vec::new(),
+                            });
+                        }
+                    }
+                    Err(error) => return Err(with_method(error, "textDocument/signatureHelp")),
                 }
             }
-            inner.close(&request.uri).await.ok();
+            inner.close(&request.uri).await?;
             Ok(explanations)
         })
     }
@@ -372,11 +406,28 @@ fn backend_failed(reason: &str) -> IntegrationError {
 
 fn map_lsp_error(error: &Value) -> IntegrationError {
     let code = error["code"].as_i64().unwrap_or(-32603);
-    let message = error["message"].as_str().unwrap_or("LSP request failed");
+    let message = error["message"]
+        .as_str()
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("LSP request failed: {error}"));
     if code == -32601 {
         IntegrationError::unsupported("lsp", message)
     } else {
-        backend_failed(message)
+        backend_failed(&message)
+    }
+}
+
+fn with_method(error: IntegrationError, method: &str) -> IntegrationError {
+    match error {
+        IntegrationError::BackendFailed { backend, reason } => IntegrationError::BackendFailed {
+            backend,
+            reason: format!("{method}: {reason}"),
+        },
+        IntegrationError::Unsupported { capability, reason } => IntegrationError::Unsupported {
+            capability,
+            reason: format!("{method}: {reason}"),
+        },
+        other => other,
     }
 }
 
@@ -414,7 +465,10 @@ fn map_diagnostic(item: &Value) -> Diagnostic {
             .or_else(|| item["code"].as_number().map(|_| "diagnostic"))
             .unwrap_or("diagnostic")
             .to_owned(),
-        message: item["message"].as_str().unwrap_or("").to_owned(),
+        message: item["message"]
+            .as_str()
+            .unwrap_or("Language server reported a diagnostic without a message")
+            .to_owned(),
         source,
         range,
     }

@@ -50,6 +50,32 @@ impl StrudelServer {
         }
         Ok(())
     }
+
+    fn check_analysis(&self, request: &AnalysisRequest) -> Result<(), McpError> {
+        self.check_source(&request.source)?;
+        if request.uri.trim().is_empty() {
+            return Err(McpError::invalid_params(
+                "uri must not be empty; use a document URI such as file:///pattern.strdl",
+                None,
+            ));
+        }
+        if !request.uri.contains("://") {
+            return Err(McpError::invalid_params(
+                format!(
+                    "uri must be an absolute URI such as file:///pattern.strdl, got {:?}",
+                    request.uri
+                ),
+                None,
+            ));
+        }
+        if request.version < 0 {
+            return Err(McpError::invalid_params(
+                format!("version must be non-negative, got {}", request.version),
+                None,
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[prompt_router]
@@ -204,7 +230,7 @@ impl StrudelServer {
         &self,
         Parameters(request): Parameters<AnalysisRequest>,
     ) -> Result<CallToolResult, McpError> {
-        self.check_source(&request.source)?;
+        self.check_analysis(&request)?;
         match self.analyzer.diagnostics(&request).await {
             Ok(diagnostics) => {
                 let valid = diagnostics
@@ -224,7 +250,7 @@ impl StrudelServer {
         &self,
         Parameters(request): Parameters<AnalysisRequest>,
     ) -> Result<CallToolResult, McpError> {
-        self.check_source(&request.source)?;
+        self.check_analysis(&request)?;
         match self.analyzer.diagnostics(&request).await {
             Ok(diagnostics) => Ok(CallToolResult::structured(
                 json!({"diagnostics": diagnostics}),
@@ -240,7 +266,7 @@ impl StrudelServer {
         &self,
         Parameters(request): Parameters<AnalysisRequest>,
     ) -> Result<CallToolResult, McpError> {
-        self.check_source(&request.source)?;
+        self.check_analysis(&request)?;
         match self.analyzer.explain(&request).await {
             Ok(explanations) => Ok(CallToolResult::structured(
                 json!({"explanations": explanations}),
@@ -346,8 +372,7 @@ fn map_error(error: IntegrationError) -> Result<CallToolResult, McpError> {
         IntegrationError::InvalidInput(message) => Err(McpError::invalid_params(message, None)),
         other => {
             let value = error_value(&other);
-            let text = serde_json::to_string(&value)
-                .unwrap_or_else(|_| format!("{{\"message\":\"{other}\"}}"));
+            let text = value.to_string();
             let mut result = CallToolResult::error(vec![ContentBlock::text(text)]);
             result.structured_content = Some(value);
             Ok(result)
@@ -471,6 +496,27 @@ mod tests {
             result.structured_content.expect("structured")["code"],
             "backend_unavailable"
         );
+    }
+
+    #[tokio::test]
+    async fn analysis_requests_with_bad_uri_or_version_are_rejected() {
+        for (uri, version, expected) in [
+            ("", 1, "uri must not be empty"),
+            ("pattern.strdl", 1, "absolute URI"),
+            ("file:///test.strdl", -1, "version must be non-negative"),
+        ] {
+            let result = server()
+                .strudel_validate(Parameters(AnalysisRequest {
+                    uri: uri.to_owned(),
+                    source: "note(\"c3\")".to_owned(),
+                    version,
+                    position: None,
+                }))
+                .await
+                .expect_err("invalid analysis request is a protocol error");
+            let message = result.to_string();
+            assert!(message.contains(expected), "{message}");
+        }
     }
 
     #[tokio::test]

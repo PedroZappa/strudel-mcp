@@ -56,6 +56,14 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
 ### Fixed
 
+- Eliminated silent backend failures: invalid `STRUDEL_MCP_*` limits and
+  `RUST_LOG` now report the offending value; malformed LSP/formatter responses,
+  hover/signature failures and Atlas resource serialization errors return
+  explicit errors instead of empty results; `publishDiagnostics` warnings go to
+  stderr.
+- Added strict validation of analysis URIs/versions, bounded LSP response
+  framing, UTF-8-safe byte-offset conversion and informative wizard error
+  reporting for missing binaries, timestamps and malformed JSONL result files.
 - LSP diagnostics now advertise pull-diagnostics support during `initialize`,
   so repeated `strudel_validate`/`strudel_diagnostics` calls on the same URI
   cannot consume a stale `publishDiagnostics` notification from `didClose`.

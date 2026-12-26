@@ -7,7 +7,7 @@ recorded in `docs/architecture/decisions.md` as D-09 and D-10.
 
 ## Current state
 
-- Workspace builds and `make check` passes: 51 tests, Clippy clean.
+- Workspace builds and `make check` passes: 59 tests, Clippy clean.
 - Release binary: `target/release/strudel-mcp`, about **10.0 MB** on Linux x64.
 - `LICENSE` contains the full AGPL-3.0 text with project attribution.
 - Atlas data, manifest and source catalog are embedded at compile time; the

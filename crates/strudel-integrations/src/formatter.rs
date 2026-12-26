@@ -76,7 +76,12 @@ impl Inner {
         if let Some(error) = value.get("error") {
             return Err(map_bridge_error(error));
         }
-        Ok(value.get("result").cloned().unwrap_or(Value::Null))
+        value.get("result").cloned().ok_or_else(|| {
+            bridge_failed(format!(
+                "bridge response missing 'result' or 'error': {}",
+                truncate(&response)
+            ))
+        })
     }
 }
 
@@ -131,18 +136,21 @@ impl Formatter for FormatterAdapter {
                     "options": request.options,
                 }))
                 .await?;
-            let formatted =
-                value["formatted"]
-                    .as_str()
-                    .ok_or_else(|| IntegrationError::BackendFailed {
-                        backend: "formatter".to_owned(),
-                        reason: "missing formatted text".to_owned(),
-                    })?;
+            let formatted = value["formatted"].as_str().ok_or_else(|| {
+                bridge_failed(format!(
+                    "format result missing 'formatted': {}",
+                    truncate(&value)
+                ))
+            })?;
+            let changed = bool_field(&value, "changed", "format")?;
+            let partial = value["metadata"]["partial"]
+                .as_bool()
+                .ok_or_else(|| bridge_failed("format result missing 'metadata.partial'"))?;
             Ok(FormatOutcome {
                 formatted: formatted.to_owned(),
-                changed: value["changed"].as_bool().unwrap_or(false),
+                changed,
                 diagnostics: map_diagnostics(value.get("diagnostics"), &request.source),
-                partial: value["metadata"]["partial"].as_bool().unwrap_or(false),
+                partial,
             })
         })
     }
@@ -161,7 +169,7 @@ impl Formatter for FormatterAdapter {
                 }))
                 .await?;
             Ok(FormatCheck {
-                changed: value["changed"].as_bool().unwrap_or(false),
+                changed: bool_field(&value, "changed", "check")?,
                 diagnostics: map_diagnostics(value.get("diagnostics"), &request.source),
             })
         })
@@ -201,18 +209,41 @@ fn unavailable(reason: &str) -> IntegrationError {
     IntegrationError::unavailable("formatter", reason)
 }
 
+fn bridge_failed(reason: impl Into<String>) -> IntegrationError {
+    IntegrationError::BackendFailed {
+        backend: "formatter".to_owned(),
+        reason: reason.into(),
+    }
+}
+
+fn truncate(value: &impl std::fmt::Display) -> String {
+    let text = value.to_string();
+    if text.chars().count() <= 300 {
+        return text;
+    }
+    let prefix: String = text.chars().take(300).collect();
+    format!("{prefix}... ({} bytes total)", text.len())
+}
+
+fn bool_field(value: &Value, field: &str, mode: &str) -> Result<bool, IntegrationError> {
+    value[field].as_bool().ok_or_else(|| {
+        bridge_failed(format!(
+            "{mode} result missing boolean '{field}': {}",
+            truncate(value)
+        ))
+    })
+}
+
 fn map_bridge_error(error: &Value) -> IntegrationError {
     let code = error["code"].as_str().unwrap_or("formatter_error");
     let message = error["message"]
         .as_str()
-        .unwrap_or("formatter bridge error");
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("formatter bridge error: {}", truncate(error)));
     match code {
         "FormatterConfigError" | "invalid_json" => IntegrationError::invalid_input(message),
         "unsupported_mode" => IntegrationError::unsupported("formatter", message),
-        _ => IntegrationError::BackendFailed {
-            backend: "formatter".to_owned(),
-            reason: message.to_owned(),
-        },
+        _ => bridge_failed(message),
     }
 }
 
@@ -238,8 +269,14 @@ fn map_diagnostics(value: Option<&Value>, source: &str) -> Vec<Diagnostic> {
             };
             Diagnostic {
                 severity,
-                code: item["code"].as_str().unwrap_or("formatter").to_owned(),
-                message: item["message"].as_str().unwrap_or("").to_owned(),
+                code: item["code"]
+                    .as_str()
+                    .unwrap_or("formatter_diagnostic")
+                    .to_owned(),
+                message: item["message"]
+                    .as_str()
+                    .unwrap_or("Formatter reported a diagnostic without a message")
+                    .to_owned(),
                 source: DiagnosticSource::Formatter,
                 range,
             }

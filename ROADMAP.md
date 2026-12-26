@@ -18,6 +18,10 @@ active body.
   fixtures and the local gate.
 - [`docs/development/release.md`](docs/development/release.md) owns the Phase 6
   release plan and its open decisions.
+- [`docs/development/GUIDE_DOCS_HANDOFF.md`](docs/development/GUIDE_DOCS_HANDOFF.md)
+  owns the Phase 2 Atlas guide-docs integration tasks and exit criteria.
+- [`../PLAN_GUIDE_DOCS.md`](../PLAN_GUIDE_DOCS.md) owns the cross-project guide
+  docs dependency order and Phase 0 operator decisions.
 - [`docs/archive/ROADMAP-2026-12-21.md`](docs/archive/ROADMAP-2026-12-21.md),
   [`docs/archive/PHASE-1-2026-12-21.md`](docs/archive/PHASE-1-2026-12-21.md) and
   [`docs/archive/PHASE-2-2026-12-21.md`](docs/archive/PHASE-2-2026-12-21.md),
@@ -45,13 +49,14 @@ active body.
 
 Phases 0–5 are closed. The stdio server exposes six tools, a bounded Atlas
 resource namespace and six tool-grounded prompts. Atlas, tree-sitter, the pinned
-LSP and the pinned formatter are all exercised by real integration tests. No
-active implementation item remains.
+LSP and the pinned formatter are all exercised by real integration tests.
+`strudel://atlas/entities/{id}` already serves full Atlas entity JSON, so the
+guide-docs work needs no new MCP tool. No active implementation item remains.
 
 ## Active work
 
-No active implementation items. Phase 6 is blocked on an external Atlas
-crates.io release and the release legal review.
+No active implementation items. Phase 6 is blocked on counsel review and
+publication approval; the cross-project guide-docs phase is blocked upstream.
 
 ## Blocked / awaiting operator
 
@@ -64,6 +69,15 @@ crates.io release and the release legal review.
   source-offer adequacy (D-04/D-10), plus explicit approval to commit, tag
   `v0.1.0` and publish. Owner of detail:
   `docs/architecture/decisions.md` and `docs/development/release.md`.
+- [ ] **R-10 — Expose Atlas 0.2.0 guide docs (P1, Phase 2 of guide-docs plan).**
+  Blocked on the parent plan's Phase 0 decisions (page scope and distribution
+  route) and the published `strudel-atlas 0.2.0` crate (only `0.1.0` exists on
+  crates.io). Once unblocked: bump the Atlas pin, derive `dataset_version` from
+  the manifest, add the `guides` domain mapping for `Tutorial`/`Recipe`/
+  `Technique`/`Workflow`/`Concept`, cover guide lookup and entity resource
+  reads in stdio tests, and update integration docs and `CHANGELOG.md`. Owner
+  of detail: `docs/development/GUIDE_DOCS_HANDOFF.md` and
+  `../PLAN_GUIDE_DOCS.md`.
 
 ## Deferred
 

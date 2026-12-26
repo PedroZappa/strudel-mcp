@@ -190,20 +190,36 @@ fn current_binary() -> Result<PathBuf, Box<dyn Error>> {
         .parent()
         .ok_or("cannot find executable directory")?
         .join("strudel-mcp");
-    Ok(if sibling.exists() {
-        sibling
-    } else {
-        PathBuf::from("target/debug/strudel-mcp")
-    })
+    if sibling.exists() {
+        return Ok(sibling);
+    }
+    let fallback = PathBuf::from("target/debug/strudel-mcp");
+    if fallback.exists() {
+        return Ok(fallback);
+    }
+    Err(format!(
+        "cannot find the strudel-mcp binary next to the wizard ({}) or at {}; build it first with `make check` or `make build-release`",
+        sibling.display(),
+        fallback.display()
+    )
+    .into())
 }
 
 fn read_completed(path: PathBuf) -> Result<BTreeSet<String>, Box<dyn Error>> {
     let mut completed = BTreeSet::new();
-    let content = fs::read_to_string(path)?;
-    for line in content.lines() {
-        if let Ok(value) = serde_json::from_str::<serde_json::Value>(line)
-            && let Some(id) = value["case_id"].as_str()
-        {
+    let content = fs::read_to_string(&path)?;
+    for (index, line) in content.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let value = serde_json::from_str::<serde_json::Value>(line).map_err(|error| {
+            format!(
+                "invalid verdict JSON on line {} of {}: {error}",
+                index + 1,
+                path.display()
+            )
+        })?;
+        if let Some(id) = value["case_id"].as_str() {
             completed.insert(id.to_owned());
         }
     }
@@ -343,10 +359,21 @@ fn append_result(
     results: &Path,
     colors: &Colors,
 ) -> Result<(), Box<dyn Error>> {
-    let timestamp = Command::new("date")
+    let output = Command::new("date")
         .args(["-u", "+%Y-%m-%dT%H:%M:%SZ"])
         .output()?;
-    let timestamp = String::from_utf8(timestamp.stdout)?.trim().to_owned();
+    if !output.status.success() {
+        return Err(format!(
+            "could not determine UTC timestamp: date exited with {} ({})",
+            output.status,
+            String::from_utf8_lossy(&output.stderr).trim()
+        )
+        .into());
+    }
+    let timestamp = String::from_utf8(output.stdout)?.trim().to_owned();
+    if timestamp.is_empty() {
+        return Err("could not determine UTC timestamp: date returned empty output".into());
+    }
     let line = verdict_line(case, status, note, &timestamp);
     let mut file = fs::OpenOptions::new()
         .create(true)

@@ -99,38 +99,63 @@ impl BackendConfig {
     }
 
     /// Read configuration from the process environment with `STRUDEL_MCP_`
-    /// prefixed variable names. Unset or invalid values keep the defaults.
-    pub fn from_env() -> Self {
+    /// prefixed variable names. Unset variables keep the defaults; invalid
+    /// values fail with the variable name and the reason so they are never
+    /// silently ignored.
+    pub fn from_env() -> Result<Self, String> {
         let mut config = Self::default();
-        config.apply_overrides(|key| env::var(key).ok());
-        config
+        config.apply_overrides(|key| match env::var(key) {
+            Ok(value) => Some(Ok(value)),
+            Err(env::VarError::NotPresent) => None,
+            Err(env::VarError::NotUnicode(_)) => Some(Err(format!("{key} is not valid UTF-8"))),
+        })?;
+        config.validate()?;
+        Ok(config)
     }
 
-    fn apply_overrides<F>(&mut self, get: F)
+    fn apply_overrides<F>(&mut self, get: F) -> Result<(), String>
     where
-        F: Fn(&str) -> Option<String>,
+        F: Fn(&str) -> Option<Result<String, String>>,
     {
-        if let Some(value) = get("STRUDEL_MCP_LSP_COMMAND") {
+        let string = |key: &str| -> Result<Option<String>, String> { get(key).transpose() };
+        let limit = |key: &str| -> Result<Option<usize>, String> {
+            let Some(raw) = string(key)? else {
+                return Ok(None);
+            };
+            let value = raw.trim().parse::<usize>().map_err(|error| {
+                format!("{key} must be a positive integer, got {raw:?} ({error})")
+            })?;
+            if value == 0 {
+                return Err(format!("{key} must be greater than zero, got {raw:?}"));
+            }
+            Ok(Some(value))
+        };
+
+        if let Some(value) = string("STRUDEL_MCP_LSP_COMMAND")? {
             self.lsp_command = Some(value);
         }
-        if let Some(value) = get("STRUDEL_MCP_NODE_RUNTIME") {
+        if let Some(value) = string("STRUDEL_MCP_NODE_RUNTIME")? {
             self.node_runtime = Some(value);
         }
-        if let Some(value) = get("STRUDEL_MCP_FORMATTER_BRIDGE") {
+        if let Some(value) = string("STRUDEL_MCP_FORMATTER_BRIDGE")? {
             self.formatter_bridge = Some(PathBuf::from(value));
         }
-        if let Some(value) = get("STRUDEL_MCP_ATLAS_DATA_ROOT") {
+        if let Some(value) = string("STRUDEL_MCP_ATLAS_DATA_ROOT")? {
             self.atlas_data_root = Some(PathBuf::from(value));
         }
-        if let Some(value) = get("STRUDEL_MCP_MAX_SOURCE_BYTES").and_then(|v| v.parse().ok()) {
+        if let Some(value) = limit("STRUDEL_MCP_MAX_SOURCE_BYTES")? {
             self.limits.max_source_bytes = value;
         }
-        if let Some(value) = get("STRUDEL_MCP_MAX_NODES").and_then(|v| v.parse().ok()) {
-            self.limits.max_nodes = value;
+        if let Some(value) = limit("STRUDEL_MCP_MAX_NODES")? {
+            self.limits.max_nodes = u32::try_from(value)
+                .map_err(|_| format!("STRUDEL_MCP_MAX_NODES must fit in u32, got {value}"))?;
         }
-        if let Some(value) = get("STRUDEL_MCP_MAX_SEARCH_LIMIT").and_then(|v| v.parse().ok()) {
-            self.limits.max_search_limit = value;
+        if let Some(value) = limit("STRUDEL_MCP_MAX_SEARCH_LIMIT")? {
+            self.limits.max_search_limit = u32::try_from(value).map_err(|_| {
+                format!("STRUDEL_MCP_MAX_SEARCH_LIMIT must fit in u32, got {value}")
+            })?;
         }
+        Ok(())
     }
 
     /// Apply configured limits to a documentation query before any backend call.
@@ -181,7 +206,9 @@ mod tests {
             ("STRUDEL_MCP_FORMATTER_BRIDGE", "/opt/bridge.js"),
             ("STRUDEL_MCP_MAX_NODES", "250"),
         ]);
-        config.apply_overrides(|key| values.get(key).map(|value| (*value).to_owned()));
+        config
+            .apply_overrides(|key| values.get(key).map(|value| Ok((*value).to_owned())))
+            .expect("overrides are valid");
         assert_eq!(
             config.lsp_command.as_deref(),
             Some("/opt/strudel-lsp-server")
@@ -193,6 +220,23 @@ mod tests {
         );
         assert_eq!(config.limits.max_nodes, 250);
         assert_eq!(config.validate(), Ok(()));
+    }
+
+    #[test]
+    fn invalid_env_limits_report_the_variable_and_value() {
+        let values =
+            std::collections::HashMap::from([("STRUDEL_MCP_MAX_NODES", "not-a-number".to_owned())]);
+        let error = BackendConfig::default()
+            .apply_overrides(|key| values.get(key).map(|value| Ok(value.clone())))
+            .expect_err("invalid limit must not be ignored");
+        assert!(error.contains("STRUDEL_MCP_MAX_NODES"), "{error}");
+        assert!(error.contains("not-a-number"), "{error}");
+
+        let zero = std::collections::HashMap::from([("STRUDEL_MCP_MAX_NODES", "0".to_owned())]);
+        let error = BackendConfig::default()
+            .apply_overrides(|key| zero.get(key).map(|value| Ok(value.clone())))
+            .expect_err("zero limit must not be ignored");
+        assert!(error.contains("greater than zero"), "{error}");
     }
 
     #[test]

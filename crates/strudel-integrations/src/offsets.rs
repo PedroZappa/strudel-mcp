@@ -3,8 +3,14 @@
 use strudel_core::SourceLocation;
 
 /// Convert a byte offset from tree-sitter into an LSP-style UTF-16 location.
+///
+/// Recovery grammars can report offsets inside a multi-byte character, so the
+/// offset is clamped to the nearest character boundary before slicing.
 pub fn byte_to_location(source: &str, byte_offset: usize) -> SourceLocation {
-    let boundary = byte_offset.min(source.len());
+    let mut boundary = byte_offset.min(source.len());
+    while boundary > 0 && !source.is_char_boundary(boundary) {
+        boundary -= 1;
+    }
     let utf16_offset: usize = source[..boundary].chars().map(char::len_utf16).sum();
     utf16_to_location(source, utf16_offset)
 }
@@ -49,5 +55,14 @@ mod tests {
         let location = utf16_to_location(source, 5);
         assert_eq!(location.line, 1);
         assert_eq!(location.utf16_column, 1);
+    }
+
+    #[test]
+    fn byte_offset_inside_multibyte_char_is_clamped() {
+        let source = "😀x";
+        let location = byte_to_location(source, 2);
+        assert_eq!(location.line, 0);
+        assert_eq!(location.utf16_column, 0);
+        assert_eq!(byte_to_location(source, 5).utf16_column, 3);
     }
 }

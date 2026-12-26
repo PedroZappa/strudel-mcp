@@ -37,7 +37,7 @@ impl TreeSitterParser {
         source: &str,
         include_text: bool,
         budget: &mut usize,
-    ) -> (StructuredNode, bool) {
+    ) -> Result<(StructuredNode, bool), IntegrationError> {
         let span = ByteSpan {
             start_byte: node.start_byte(),
             end_byte: node.end_byte(),
@@ -60,7 +60,7 @@ impl TreeSitterParser {
                 let child = cursor.node();
                 let field = cursor.field_name().map(str::to_owned);
                 let (converted, child_truncated) =
-                    self.convert(child, source, include_text, budget);
+                    self.convert(child, source, include_text, budget)?;
                 truncated |= child_truncated;
                 let index = children.len();
                 if let Some(field) = field {
@@ -73,19 +73,28 @@ impl TreeSitterParser {
             }
         }
 
+        let text = if include_text {
+            let value = node.utf8_text(source.as_bytes()).map_err(|error| {
+                IntegrationError::Internal(format!(
+                    "tree-sitter node {} has invalid UTF-8 bytes {}..{}: {error}",
+                    node.kind(),
+                    node.start_byte(),
+                    node.end_byte()
+                ))
+            })?;
+            Some(value.to_owned())
+        } else {
+            None
+        };
         let result = StructuredNode {
             kind: node.kind().to_owned(),
             named: node.is_named(),
             span: Some(span),
-            text: if include_text {
-                node.utf8_text(source.as_bytes()).ok().map(str::to_owned)
-            } else {
-                None
-            },
+            text,
             fields,
             children,
         };
-        (result, truncated)
+        Ok((result, truncated))
     }
 
     fn mini_patterns(
@@ -93,7 +102,7 @@ impl TreeSitterParser {
         root: Node<'_>,
         source: &str,
         budget: &mut usize,
-    ) -> Vec<StructuredNode> {
+    ) -> Result<Vec<StructuredNode>, IntegrationError> {
         let mut found = Vec::new();
         let mut stack = vec![root];
         while let Some(node) = stack.pop() {
@@ -102,7 +111,7 @@ impl TreeSitterParser {
             }
             if node.kind() == "mini_pattern" {
                 *budget -= 1;
-                let (converted, _) = self.convert(node, source, true, budget);
+                let (converted, _) = self.convert(node, source, true, budget)?;
                 found.push(converted);
             }
             for index in (0..node.child_count()).rev() {
@@ -111,7 +120,7 @@ impl TreeSitterParser {
                 }
             }
         }
-        found
+        Ok(found)
     }
 
     fn diagnostics(&self, root: Node<'_>, source: &str) -> Vec<Diagnostic> {
@@ -176,8 +185,8 @@ impl SyntaxParser for TreeSitterParser {
             // The request limit is authoritative; the config limit is a ceiling.
             let mut budget = request.max_nodes.min(self.limits.max_nodes) as usize;
             let (root_node, truncated_root) =
-                self.convert(root, &request.source, request.include_text, &mut budget);
-            let mini_notation = self.mini_patterns(root, &request.source, &mut budget);
+                self.convert(root, &request.source, request.include_text, &mut budget)?;
+            let mini_notation = self.mini_patterns(root, &request.source, &mut budget)?;
 
             Ok(ParseOutcome {
                 root: root_node,

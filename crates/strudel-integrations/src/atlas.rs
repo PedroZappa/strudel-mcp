@@ -205,28 +205,25 @@ impl ResourceProvider for AtlasAdapter {
     ) -> BoxFuture<'a, Result<Option<ResourceBody>, IntegrationError>> {
         Box::pin(async move {
             let body = if uri == "strudel://atlas/overview" {
-                self.overview(uri)
+                Some(self.overview(uri)?)
             } else if let Some(id) = uri.strip_prefix(ENTITY_URI_PREFIX) {
-                self.entity_resource(id)
+                self.entity_resource(id)?
             } else if let Some(slug) = uri.strip_prefix("strudel://atlas/") {
-                self.domain_resource(uri, slug)
+                self.domain_resource(uri, slug)?
             } else {
                 None
             };
-            match body {
-                Some(text) => Ok(Some(ResourceBody {
-                    uri: uri.to_owned(),
-                    mime_type: Some("application/json".to_owned()),
-                    text,
-                })),
-                None => Ok(None),
-            }
+            Ok(body.map(|text| ResourceBody {
+                uri: uri.to_owned(),
+                mime_type: Some("application/json".to_owned()),
+                text,
+            }))
         })
     }
 }
 
 impl AtlasAdapter {
-    fn overview(&self, uri: &str) -> Option<String> {
+    fn overview(&self, uri: &str) -> Result<String, IntegrationError> {
         let mut domains = std::collections::BTreeMap::new();
         for entity in self.atlas.entities().values() {
             if let Some(slug) = domain_for_entity_type(entity.common().entity_type) {
@@ -254,12 +251,13 @@ impl AtlasAdapter {
             "domains": domains,
             "sources": sources,
         });
-        serde_json::to_string_pretty(&value).ok()
+        serde_json::to_string_pretty(&value)
+            .map_err(|error| IntegrationError::Internal(format!("Atlas overview JSON: {error}")))
     }
 
-    fn domain_resource(&self, uri: &str, slug: &str) -> Option<String> {
+    fn domain_resource(&self, uri: &str, slug: &str) -> Result<Option<String>, IntegrationError> {
         if !DOMAINS.iter().any(|(candidate, _, _)| *candidate == slug) {
-            return None;
+            return Ok(None);
         }
         let entities: Vec<Value> = self
             .atlas
@@ -277,19 +275,27 @@ impl AtlasAdapter {
                 })
             })
             .collect();
-        serde_json::to_string_pretty(&json!({
+        let text = serde_json::to_string_pretty(&json!({
             "uri": uri,
             "domain": slug,
             "count": entities.len(),
             "entities": entities,
         }))
-        .ok()
+        .map_err(|error| {
+            IntegrationError::Internal(format!("Atlas {slug} domain JSON: {error}"))
+        })?;
+        Ok(Some(text))
     }
 
-    fn entity_resource(&self, id: &str) -> Option<String> {
-        let entity = self.entity(id)?;
-        let entry = self.to_entry(entity).ok()?;
-        serde_json::to_string_pretty(&entry).ok()
+    fn entity_resource(&self, id: &str) -> Result<Option<String>, IntegrationError> {
+        let Some(entity) = self.entity(id) else {
+            return Ok(None);
+        };
+        let entry = self.to_entry(entity)?;
+        let text = serde_json::to_string_pretty(&entry).map_err(|error| {
+            IntegrationError::Internal(format!("Atlas entity {id} JSON: {error}"))
+        })?;
+        Ok(Some(text))
     }
 }
 

@@ -56,13 +56,13 @@ tagging):
 
 - `make verify` (`cargo fmt --all -- --check`, `cargo check --workspace
   --all-targets --locked`, `cargo clippy --workspace --all-targets --locked --
-  -D warnings`, `cargo test --workspace --locked`): passed, 51 tests, 0 failed,
+  -D warnings`, `cargo test --workspace --locked`): passed, 59 tests, 0 failed,
   including real npm-backed LSP/formatter integration tests and raw stdio
   protocol tests.
 - `make package`: passed; staged binary, notices, license texts and manifests
   under `dist/strudel-mcp/`.
 - Clean-checkout `make check` in a copy without `.git`, `target`, `dist` or a
-  sibling `strudel-atlas` checkout: passed, 51 tests; `cargo tree -p
+  sibling `strudel-atlas` checkout: passed, 59 tests; `cargo tree -p
   strudel-integrations -i strudel-atlas` reported registry `v0.1.0`.
 - `git diff --check`: clean.
 - `strings dist/strudel-mcp/strudel-mcp`: includes the source-offer URL.

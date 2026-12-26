@@ -12,11 +12,23 @@ use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    let env_filter = match std::env::var("RUST_LOG") {
+        Err(std::env::VarError::NotPresent) => EnvFilter::new("info"),
+        Err(std::env::VarError::NotUnicode(_)) => {
+            eprintln!("warning: invalid RUST_LOG (not valid UTF-8); using info level");
+            EnvFilter::new("info")
+        }
+        Ok(_) => match EnvFilter::try_from_default_env() {
+            Ok(filter) => filter,
+            Err(error) => {
+                eprintln!("warning: invalid RUST_LOG ({error}); using info level");
+                EnvFilter::new("info")
+            }
+        },
+    };
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
-        .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
-        )
+        .with_env_filter(env_filter)
         .init();
 
     tracing::info!(
@@ -24,8 +36,7 @@ async fn main() -> Result<()> {
         "starting strudel-mcp"
     );
 
-    let config = BackendConfig::from_env();
-    config.validate().map_err(anyhow::Error::msg)?;
+    let config = BackendConfig::from_env().map_err(anyhow::Error::msg)?;
     let limits = config.limits.clone();
     let atlas = Arc::new(AtlasAdapter::new(limits.clone())?);
     let syntax = Arc::new(TreeSitterParser::new(limits.clone()));
