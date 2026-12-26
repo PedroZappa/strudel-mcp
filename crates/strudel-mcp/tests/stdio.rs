@@ -95,6 +95,10 @@ async fn stdio_server_discovers_and_calls_tools() {
         "strudel_diagnostics",
         "strudel_explain",
         "strudel_format",
+        "strudel_find_examples",
+        "strudel_api_metadata",
+        "strudel_parse_mini",
+        "strudel_pattern_structure",
     ] {
         assert!(names.contains(&expected), "missing tool {expected}");
     }
@@ -155,7 +159,11 @@ async fn stdio_server_discovers_and_calls_tools() {
             "method": "tools/call",
             "params": {
                 "name": "strudel_format",
-                "arguments": {"source": "$ : note(\"c3\")", "options": {}}
+                "arguments": {
+                "source": "$ : note(\"c3\")",
+                "options": {},
+                "range": {"start_utf16": 0, "end_utf16": 3}
+            }
             }
         }),
     )
@@ -190,6 +198,68 @@ async fn stdio_server_discovers_and_calls_tools() {
             .expect("diagnostics array")
             .is_empty()
     );
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 12,
+            "method": "tools/call",
+            "params": {
+                "name": "strudel_find_examples",
+                "arguments": {"query": "polymeter", "limit": 5}
+            }
+        }),
+    )
+    .await;
+    let examples = read_response(&mut stdout).await;
+    assert!(
+        !examples["result"]["structuredContent"]["results"]
+            .as_array()
+            .expect("examples array")
+            .is_empty()
+    );
+    assert_eq!(
+        examples["result"]["structuredContent"]["dataset_version"],
+        "0.2.0"
+    );
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 13,
+            "method": "tools/call",
+            "params": {
+                "name": "strudel_api_metadata",
+                "arguments": {"id": "function.jux"}
+            }
+        }),
+    )
+    .await;
+    let metadata = read_response(&mut stdout).await;
+    assert_eq!(
+        metadata["result"]["structuredContent"]["entry"]["id"],
+        "function.jux"
+    );
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 14,
+            "method": "tools/call",
+            "params": {
+                "name": "strudel_pattern_structure",
+                "arguments": {"source": "bd sd [hh hh]"}
+            }
+        }),
+    )
+    .await;
+    let structure = read_response(&mut stdout).await;
+    let structure = &structure["result"]["structuredContent"];
+    assert_eq!(structure["syntax_only"], true);
+    assert!(structure["step_count"].as_u64().unwrap_or(0) >= 4);
 
     send(
         &mut stdin,
@@ -257,6 +327,8 @@ async fn stdio_server_discovers_and_calls_tools() {
         "optimize_strudel_expression",
         "translate_musical_idea",
         "explore_mini_notation",
+        "evolve_live_pattern",
+        "explain_guide_concept",
     ] {
         assert!(
             prompt_names.contains(&expected),
@@ -281,7 +353,8 @@ async fn stdio_server_discovers_and_calls_tools() {
     let prompt_text = prompt["result"]["messages"][0]["content"]["text"]
         .as_str()
         .expect("prompt text");
-    assert!(prompt_text.contains("strudel_inspect"));
+    assert!(prompt_text.contains("strudel_parse_mini"));
+    assert!(prompt_text.contains("strudel_pattern_structure"));
     assert!(prompt_text.contains("strudel://atlas/mini-notation"));
 
     drop(stdin);

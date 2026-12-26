@@ -87,6 +87,13 @@ so there is currently no authoritative symbol-to-CST-node mapping to rely on.
    formatter use UTF-16 code units. The domain layer must make the unit
    explicit and convert only at integration boundaries.
 
+## Tier 1 implementation (2026-12-26)
+
+`strudel_parse_mini` and `strudel_pattern_structure` now expose the tree-sitter
+`mini_pattern` CST directly with `syntax_only: true`, rebased byte spans and
+no evaluation (R-11). Semantic token/AST output still waits for a documented
+upstream headless adapter (R-07).
+
 ## Recommendation
 
 Phase 2: expose mini-notation structure through `strudel_inspect` using the

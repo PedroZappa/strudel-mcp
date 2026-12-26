@@ -7,6 +7,12 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
 ### Added
 
+- Tier 1 live-coding completeness (R-11): `strudel_find_examples`,
+  `strudel_api_metadata`, syntax-only `strudel_parse_mini` and
+  `strudel_pattern_structure` from the existing tree-sitter mini CST,
+  UTF-16 `format_range` support in `strudel_format`, and two live-coding
+  prompts (`evolve_live_pattern`, `explain_guide_concept`); updated
+  `explore_mini_notation` to use the new mini tools.
 - Official Strudel website guide docs from `strudel-atlas =0.2.0`: new
   `strudel://atlas/guides` resource domain (tutorials, recipes and
   guide-derived concepts), full prose, examples, sources and attribution

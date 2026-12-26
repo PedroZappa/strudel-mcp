@@ -4,10 +4,12 @@ Status: implemented across Phases 2–5. Schemas are generated from Rust types
 with `schemars` (JSON Schema 2020-12). Examples below are illustrative JSON,
 not normative schema text.
 
-Atlas is AGPL-3.0-or-later and pinned from crates.io at `=0.2.0`. The stdio server exposes six tools: `strudel_lookup`,
-`strudel_inspect`, `strudel_validate`, `strudel_diagnostics`, `strudel_explain`
-and `strudel_format`. All tools return structured JSON; none returns
-unstructured prose as its primary result.
+Atlas is AGPL-3.0-or-later and pinned from crates.io at `=0.2.0`. The stdio
+server exposes ten tools: `strudel_lookup`, `strudel_inspect`,
+`strudel_parse_mini`, `strudel_pattern_structure`, `strudel_find_examples`,
+`strudel_api_metadata`, `strudel_validate`, `strudel_diagnostics`,
+`strudel_explain` and `strudel_format`. All tools return structured JSON; none
+returns unstructured prose as its primary result.
 
 OpenCode prefixes tools with the configured server name. With a server named
 `strudel`, `strudel_lookup` appears as `strudel_strudel_lookup`; choose the
@@ -159,23 +161,61 @@ duplication of nested subtrees.
   described as "invalid Strudel" without that context.
 - No node is evaluated; no Strudel code is executed.
 
-## Implemented in Phase 3
+## `strudel_parse_mini` and `strudel_pattern_structure`
+
+**Responsibility.** Syntax-only mini-notation structure derived from
+`tree_sitter_strudel`'s `mini_pattern` CST (no competing parser, no evaluation).
+
+**Input** (both tools): `source` (mini-notation text, 1..=65536 bytes),
+`include_text` (default `true`), `max_nodes` (1..=20000, default `1000`).
+
+**Output**
+- `strudel_parse_mini`: `source`, `syntax_only: true`, `patterns` (outermost
+  `mini_pattern` `StructuredNode` trees with byte offsets rebased to the mini
+  source), `diagnostics`, `truncated`, `grammar_version`.
+- `strudel_pattern_structure`: `source`, `syntax_only: true`,
+  `grammar_version`, `step_count`, `rest_count`, `has_polymeter`,
+  `has_euclidean`, `has_choice`, `has_stack`, `has_subsequence`, `max_depth`,
+  `node_counts`, `diagnostics`, `truncated`.
+
+Neither tool evaluates timing, pitch, samples, randomness or event order.
+Semantic mini-notation AST remains deferred (R-07) pending an upstream headless
+adapter.
+
+## `strudel_find_examples` and `strudel_api_metadata`
+
+- `strudel_find_examples`: uses `DocQuery` input (same bounds as
+  `strudel_lookup`) and returns `query`, `results` (`ExampleRef`: `id`, `name`,
+  `code`), `returned`, `source: "strudel-atlas"` and `dataset_version`.
+- `strudel_api_metadata`: input `{"id": "<canonical id or alias>"}` (1..=200
+  bytes). Returns `source`, `dataset_version` and `entry` (`DocEntry` with full
+  `details`, `sources`, `relationships`, `verification`, `version`); an unknown
+  id is a protocol `invalid_params` error. All Atlas entries are
+  `documentation_derived`.
+
+## Implemented in Phase 3 and Tier 1
 
 | Tool | Backend | Notes |
 |---|---|---|
 | `strudel_validate` | `LanguageAnalyzer` (LSP) | Returns `valid` plus structured diagnostics |
 | `strudel_diagnostics` | `LanguageAnalyzer` (LSP) | Pull diagnostics when advertised, otherwise `publishDiagnostics` |
 | `strudel_explain` | `LanguageAnalyzer` (LSP) | Hover and signature help at an optional UTF-16 position |
-| `strudel_format` | `Formatter` (Node bridge) | Full-document formatting only |
+| `strudel_format` | `Formatter` (Node bridge) | Full-document or optional UTF-16 `range` formatting |
+| `strudel_find_examples` | `DocumentationSource` (Atlas) | Ranked `ExampleRef` results |
+| `strudel_api_metadata` | `DocumentationSource` (Atlas) | Full `DocEntry` by ID or alias |
+| `strudel_parse_mini` | `SyntaxParser` (tree-sitter) | Syntax-only mini-notation CST |
+| `strudel_pattern_structure` | `SyntaxParser` (tree-sitter) | Condensed syntax-only structural summary |
+
+`strudel_format` accepts an optional `range:
+{"start_utf16": N, "end_utf16": M}` (UTF-16 code units) and delegates to
+`strudel-formatter.formatRange`, returning safe-range diagnostics when
+applicable. Invalid or out-of-bounds ranges are `invalid_params`.
 
 ## Deferred tools
 
-| Tool | Phase | Backend | Status / constraint |
-|---|---|---|---|
-| `strudel_find_examples` | 4 | `DocumentationSource` | Atlas example entities |
-| `strudel_api_metadata` | 4 | `DocumentationSource` | Atlas records; surface provenance |
-| `strudel_pattern_structure` | 7 | future `MiniNotationParser` | Blocked: no upstream headless mini AST |
-| `strudel_parse_mini` | 7 | future `MiniNotationParser` | Do not implement a competing parser |
+Semantic mini-notation AST and timing evaluation remain deferred (R-07/R-14)
+pending a documented upstream headless adapter; do not write a competing parser
+or execute user JavaScript inside this server.
 
 ## Resources and prompts
 
@@ -205,10 +245,9 @@ limited by `max_search_limit`, and the entity template returns one full record.
 the embedded source catalog with license/attribution. No resource dumps the
 full dataset by default.
 
-`strudel_find_examples` and `strudel_api_metadata` remain deferred; the
-resource surface does not replace those tools. Phase 5 prompts
-(`explain_strudel_code`, `debug_strudel_pattern`, `create_strudel_pattern`,
-`optimize_strudel_expression`, `translate_musical_idea`,
-`explore_mini_notation`) are documented in [`prompts.md`](prompts.md) and
+Eight prompts (`explain_strudel_code`, `debug_strudel_pattern`,
+`create_strudel_pattern`, `optimize_strudel_expression`,
+`translate_musical_idea`, `explore_mini_notation`, `evolve_live_pattern`,
+`explain_guide_concept`) are documented in [`prompts.md`](prompts.md) and
 always instruct agents to call these tools and resources rather than rely on
 pretrained knowledge.

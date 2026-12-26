@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use serde_json::json;
-use strudel_core::{AnalysisRequest, FormatRequest, Formatter, LanguageAnalyzer};
+use strudel_core::{AnalysisRequest, FormatRange, FormatRequest, Formatter, LanguageAnalyzer};
 use strudel_integrations::{FormatterAdapter, LspAdapter};
 
 const LSP: &str = concat!(
@@ -106,9 +106,35 @@ async fn real_formatter_formats_source() {
         .format(&FormatRequest {
             source: "$ : note(\"c3\")".to_owned(),
             options: json!({}),
+            range: None,
         })
         .await
         .expect("format succeeds");
+    assert!(outcome.changed);
+    assert_eq!(outcome.formatted, "$: note(\"c3\")");
+    assert!(!outcome.partial);
+}
+
+#[tokio::test]
+async fn real_formatter_formats_a_utf16_range() {
+    if !Path::new(BRIDGE).exists() {
+        eprintln!("skip: formatter bridge missing");
+        return;
+    }
+    let adapter = FormatterAdapter::new("node", Path::new(BRIDGE))
+        .await
+        .expect("start formatter bridge");
+    let outcome = adapter
+        .format(&FormatRequest {
+            source: "$ : note(\"c3\")".to_owned(),
+            options: json!({}),
+            range: Some(FormatRange {
+                start_utf16: 0,
+                end_utf16: 3,
+            }),
+        })
+        .await
+        .expect("range format succeeds");
     assert!(outcome.changed);
     assert_eq!(outcome.formatted, "$: note(\"c3\")");
     assert!(!outcome.partial);

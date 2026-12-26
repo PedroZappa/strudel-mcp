@@ -1,4 +1,4 @@
-//! Pure, deterministic prompt text for the Phase 5 workflow library.
+//! Pure, deterministic prompt text for the tool-grounded workflow library.
 //!
 //! Every prompt routes the agent through the server's tools and resources
 //! instead of relying on pretrained Strudel knowledge.
@@ -58,7 +58,7 @@ pub fn create_pattern(args: &IdeaArgs) -> String {
         "Create a Strudel pattern for this idea: {}\n\nWorkflow:\n\
          1. Call strudel_lookup for the functions, methods and concepts the \
          idea needs.\n\
-         2. Read relevant examples from strudel://atlas/examples.\n\
+         2. Read strudel://atlas/examples and call strudel_find_examples.\n\
          3. Write the pattern using only names confirmed by those calls.\n\
          4. Call strudel_validate, then strudel_format on the result.\n\
          5. Report which documentation entries support each part. Do not claim \
@@ -98,8 +98,9 @@ pub fn translate_idea(args: &IdeaArgs) -> String {
 pub fn explore_mini_notation(args: &NotationArgs) -> String {
     format!(
         "Explore this mini-notation expression: {}\n\nWorkflow:\n\
-         1. Put the expression in a Strudel string and call strudel_inspect.\n\
-         2. Read the mini_notation nodes from the structured result.\n\
+         1. Call strudel_parse_mini and strudel_pattern_structure on the \
+         expression.\n\
+         2. State the syntax-only structure, node counts and any diagnostics.\n\
          3. Read strudel://atlas/mini-notation and call strudel_lookup for each \
          operator symbol you find.\n\
          4. Report structure and operator meanings only. The server does not \
@@ -109,11 +110,47 @@ pub fn explore_mini_notation(args: &NotationArgs) -> String {
     )
 }
 
+/// `evolve_live_pattern` text for iterative live-coding edits.
+pub fn evolve_live_pattern(args: &CodeArgs) -> String {
+    format!(
+        "Suggest a small, safe evolution of this live Strudel pattern:\n\n{}\n\nWorkflow:\n\
+         1. Call strudel_inspect, strudel_validate and strudel_diagnostics; \
+         fix existing diagnostics before changing the musical idea.\n\
+         2. Call strudel_pattern_structure on any mini-notation strings to \
+         understand the current syntax structure.\n\
+         3. Call strudel_find_examples and read strudel://atlas/guides before \
+         proposing an edit; cite the documentation IDs that support it.\n\
+         4. Call strudel_validate and strudel_format (with a UTF-16 range when \
+         editing a selection) on the candidate.\n\
+         5. Present the smallest diff. Do not execute or audition the pattern \
+         and do not claim runtime behavior.",
+        args.code
+    )
+}
+
+/// `explain_guide_concept` text for working from official Strudel guides.
+pub fn explain_guide_concept(args: &IdeaArgs) -> String {
+    format!(
+        "Explain this Strudel guide topic and relate it to code: {}\n\nWorkflow:\n\
+         1. Call strudel_lookup with category \"guide\" and read \
+         strudel://atlas/guides for matching titles.\n\
+         2. Call strudel_api_metadata on the chosen guide ID to retrieve full \
+         prose, examples, sources and attribution.\n\
+         3. For any example code, call strudel_inspect (or \
+         strudel_parse_mini for a mini-notation string) to confirm structure.\n\
+         4. Quote only bounded prose from the guide, cite its source URL and \
+         attribution, and mark claims as documentation-derived. Do not execute \
+         the code.",
+        args.idea
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        CodeArgs, IdeaArgs, NotationArgs, create_pattern, debug_pattern, explain_code,
-        explore_mini_notation, optimize_expression, translate_idea,
+        CodeArgs, IdeaArgs, NotationArgs, create_pattern, debug_pattern, evolve_live_pattern,
+        explain_code, explain_guide_concept, explore_mini_notation, optimize_expression,
+        translate_idea,
     };
 
     fn code_args() -> CodeArgs {
@@ -137,8 +174,12 @@ mod tests {
             explore_mini_notation(&NotationArgs {
                 notation: "bd sd".to_owned(),
             }),
+            evolve_live_pattern(&code_args()),
+            explain_guide_concept(&IdeaArgs {
+                idea: "polymeter".to_owned(),
+            }),
         ];
-        assert_eq!(prompts.len(), 6);
+        assert_eq!(prompts.len(), 8);
         for prompt in prompts {
             assert!(prompt.contains("strudel_"), "prompt is not tool-grounded");
             assert!(prompt.contains("Do not execute") || prompt.contains("Do not claim"));
@@ -151,8 +192,22 @@ mod tests {
             notation: "bd [hh hh]".to_owned(),
         });
         assert!(prompt.contains("strudel://atlas/mini-notation"));
-        assert!(prompt.contains("mini_notation"));
+        assert!(prompt.contains("strudel_parse_mini"));
         assert!(prompt.contains("does not evaluate"));
+    }
+
+    #[test]
+    fn live_coding_prompts_use_new_tools_and_guides() {
+        let evolve = evolve_live_pattern(&code_args());
+        let guide = explain_guide_concept(&IdeaArgs {
+            idea: "polymeter".to_owned(),
+        });
+        assert!(evolve.contains("strudel_pattern_structure"));
+        assert!(evolve.contains("strudel_find_examples"));
+        assert!(evolve.contains("strudel_format"));
+        assert!(guide.contains("strudel://atlas/guides"));
+        assert!(guide.contains("strudel_api_metadata"));
+        assert!(guide.contains("attribution"));
     }
 
     #[test]

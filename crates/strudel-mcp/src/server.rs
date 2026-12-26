@@ -15,10 +15,13 @@ use rmcp::{
     service::RequestContext,
     tool, tool_handler, tool_router,
 };
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 use strudel_core::{
     AnalysisRequest, DocQuery, DocumentationSource, FormatRequest, Formatter, IntegrationError,
-    LanguageAnalyzer, ParseRequest, ResourceProvider, SyntaxParser,
+    LanguageAnalyzer, MetadataRequest, MiniOutcome, MiniRequest, ParseRequest, ResourceProvider,
+    StructuredNode, SyntaxParser,
 };
 use strudel_integrations::Limits;
 
@@ -47,6 +50,16 @@ impl StrudelServer {
                 format!("source must be 1..={} bytes", self.limits.max_source_bytes),
                 None,
             ));
+        }
+        Ok(())
+    }
+
+    fn check_format(&self, request: &FormatRequest) -> Result<(), McpError> {
+        self.check_source(&request.source)?;
+        if let Some(range) = request.range {
+            range
+                .validate(request.source.encode_utf16().count())
+                .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
         }
         Ok(())
     }
@@ -181,6 +194,34 @@ impl StrudelServer {
             crate::prompts::explore_mini_notation(&args),
         )]
     }
+
+    #[prompt(
+        name = "evolve_live_pattern",
+        description = "Propose a small, validated evolution of a live Strudel pattern"
+    )]
+    async fn evolve_live_pattern(
+        &self,
+        Parameters(args): Parameters<CodeArgs>,
+    ) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            crate::prompts::evolve_live_pattern(&args),
+        )]
+    }
+
+    #[prompt(
+        name = "explain_guide_concept",
+        description = "Explain an official Strudel guide topic with provenance"
+    )]
+    async fn explain_guide_concept(
+        &self,
+        Parameters(args): Parameters<IdeaArgs>,
+    ) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            crate::prompts::explain_guide_concept(&args),
+        )]
+    }
 }
 
 #[tool_router]
@@ -221,6 +262,81 @@ impl StrudelServer {
                     .map_err(|error| McpError::internal_error(error.to_string(), None))?;
                 Ok(CallToolResult::structured(value))
             }
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(description = "Parse mini-notation into a syntax-only structural CST")]
+    async fn strudel_parse_mini(
+        &self,
+        Parameters(request): Parameters<MiniRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        request
+            .validate(self.limits.max_source_bytes, self.limits.max_nodes)
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
+        match self.syntax.parse_mini(&request).await {
+            Ok(outcome) => {
+                let value = serde_json::to_value(outcome)
+                    .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+                Ok(CallToolResult::structured(value))
+            }
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(description = "Summarize mini-notation syntax structure without evaluating it")]
+    async fn strudel_pattern_structure(
+        &self,
+        Parameters(request): Parameters<MiniRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        request
+            .validate(self.limits.max_source_bytes, self.limits.max_nodes)
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
+        match self.syntax.parse_mini(&request).await {
+            Ok(outcome) => Ok(CallToolResult::structured(pattern_structure(&outcome))),
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(description = "Find Strudel code examples from authoritative Atlas data")]
+    async fn strudel_find_examples(
+        &self,
+        Parameters(query): Parameters<DocQuery>,
+    ) -> Result<CallToolResult, McpError> {
+        self.check_query(&query)?;
+        match self.docs.find_examples(&query).await {
+            Ok(examples) => {
+                let returned = examples.len();
+                Ok(CallToolResult::structured(json!({
+                    "query": query.query,
+                    "results": examples,
+                    "returned": returned,
+                    "source": "strudel-atlas",
+                    "dataset_version": self.docs.dataset_version().unwrap_or("unknown"),
+                })))
+            }
+            Err(error) => map_error(error),
+        }
+    }
+
+    #[tool(description = "Get full Atlas metadata for one entity ID or alias")]
+    async fn strudel_api_metadata(
+        &self,
+        Parameters(request): Parameters<MetadataRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        request
+            .validate()
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
+        match self.docs.get(&request.id).await {
+            Ok(Some(entry)) => Ok(CallToolResult::structured(json!({
+                "source": "strudel-atlas",
+                "dataset_version": self.docs.dataset_version().unwrap_or("unknown"),
+                "entry": entry,
+            }))),
+            Ok(None) => Err(McpError::invalid_params(
+                format!("unknown Atlas entity id or alias: {}", request.id),
+                None,
+            )),
             Err(error) => map_error(error),
         }
     }
@@ -280,7 +396,7 @@ impl StrudelServer {
         &self,
         Parameters(request): Parameters<FormatRequest>,
     ) -> Result<CallToolResult, McpError> {
-        self.check_source(&request.source)?;
+        self.check_format(&request)?;
         match self.formatter.format(&request).await {
             Ok(outcome) => {
                 let value = serde_json::to_value(outcome)
@@ -380,6 +496,46 @@ fn map_error(error: IntegrationError) -> Result<CallToolResult, McpError> {
     }
 }
 
+/// Condensed, syntax-only structural summary of a mini-notation parse.
+///
+/// Counts tree-sitter CST nodes; it never evaluates timing, pitch or samples.
+fn pattern_structure(outcome: &MiniOutcome) -> Value {
+    fn visit(
+        node: &StructuredNode,
+        depth: usize,
+        counts: &mut BTreeMap<String, usize>,
+        max: &mut usize,
+    ) {
+        *counts.entry(node.kind.clone()).or_insert(0) += 1;
+        *max = (*max).max(depth);
+        for child in &node.children {
+            visit(child, depth + 1, counts, max);
+        }
+    }
+    let mut node_counts = BTreeMap::new();
+    let mut max_depth = 0;
+    for pattern in &outcome.patterns {
+        visit(pattern, 1, &mut node_counts, &mut max_depth);
+    }
+    let count = |kind: &str| node_counts.get(kind).copied().unwrap_or(0);
+    json!({
+        "source": outcome.source,
+        "syntax_only": true,
+        "grammar_version": outcome.grammar_version,
+        "step_count": count("mini_step"),
+        "rest_count": count("mini_rest"),
+        "has_polymeter": count("mini_polymeter") > 0,
+        "has_euclidean": count("mini_euclidean") > 0,
+        "has_choice": count("mini_choice") > 0,
+        "has_stack": count("mini_stack") > 0,
+        "has_subsequence": count("mini_subsequence") > 0,
+        "max_depth": max_depth,
+        "node_counts": node_counts,
+        "diagnostics": outcome.diagnostics,
+        "truncated": outcome.truncated,
+    })
+}
+
 fn error_value(error: &IntegrationError) -> Value {
     match error {
         IntegrationError::InvalidInput(message) => {
@@ -409,7 +565,9 @@ mod tests {
 
     use rmcp::handler::server::wrapper::Parameters;
     use serde_json::json;
-    use strudel_core::{AnalysisRequest, DocQuery, FormatRequest, ParseRequest};
+    use strudel_core::{
+        AnalysisRequest, DocQuery, FormatRequest, MetadataRequest, MiniRequest, ParseRequest,
+    };
     use strudel_integrations::{
         AtlasAdapter, Limits, TreeSitterParser, UnavailableFormatter, UnavailableLanguageAnalyzer,
     };
@@ -499,6 +657,86 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn parse_mini_and_pattern_structure_are_syntax_only() {
+        let source = "bd sd [hh hh]";
+        let request = MiniRequest {
+            source: source.to_owned(),
+            include_text: true,
+            max_nodes: 1000,
+        };
+        let parsed = server()
+            .strudel_parse_mini(Parameters(request.clone()))
+            .await
+            .expect("parse mini succeeds");
+        let value = parsed.structured_content.expect("structured content");
+        assert_eq!(value["source"], source);
+        assert_eq!(value["syntax_only"], true);
+        assert_eq!(value["patterns"][0]["kind"], "mini_pattern");
+
+        let structure = server()
+            .strudel_pattern_structure(Parameters(request))
+            .await
+            .expect("structure succeeds");
+        let value = structure.structured_content.expect("structured content");
+        assert_eq!(value["syntax_only"], true);
+        assert!(value["node_counts"]["mini_step"].as_u64().unwrap_or(0) >= 4);
+        assert_eq!(value["diagnostics"].as_array().expect("array").len(), 0);
+    }
+
+    #[tokio::test]
+    async fn mini_tools_reject_empty_source() {
+        let request = MiniRequest {
+            source: "".to_owned(),
+            include_text: true,
+            max_nodes: 1000,
+        };
+        let error = server()
+            .strudel_parse_mini(Parameters(request))
+            .await
+            .expect_err("empty mini source is rejected");
+        assert!(error.to_string().contains("source must not be empty"));
+    }
+
+    #[tokio::test]
+    async fn find_examples_and_api_metadata_return_atlas_records() {
+        let examples = server()
+            .strudel_find_examples(Parameters(DocQuery {
+                query: "polymeter".to_owned(),
+                limit: 10,
+                entity_type: None,
+                category: None,
+                package: None,
+                tag: None,
+            }))
+            .await
+            .expect("find examples succeeds");
+        let value = examples.structured_content.expect("structured content");
+        assert_eq!(value["dataset_version"], "0.2.0");
+        assert!(!value["results"].as_array().expect("examples").is_empty());
+
+        let metadata = server()
+            .strudel_api_metadata(Parameters(MetadataRequest {
+                id: "function.jux".to_owned(),
+            }))
+            .await
+            .expect("metadata succeeds");
+        let value = metadata.structured_content.expect("structured content");
+        assert_eq!(value["entry"]["id"], "function.jux");
+        assert!(value["entry"].get("details").is_some());
+    }
+
+    #[tokio::test]
+    async fn api_metadata_rejects_unknown_and_empty_ids() {
+        for id in ["", "not.a.real.entity"] {
+            let error = server()
+                .strudel_api_metadata(Parameters(MetadataRequest { id: id.to_owned() }))
+                .await
+                .expect_err("unknown id is a protocol error");
+            assert!(!error.to_string().is_empty());
+        }
+    }
+
+    #[tokio::test]
     async fn analysis_requests_with_bad_uri_or_version_are_rejected() {
         for (uri, version, expected) in [
             ("", 1, "uri must not be empty"),
@@ -520,11 +758,36 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn format_rejects_invalid_utf16_range() {
+        for range in [
+            strudel_core::FormatRange {
+                start_utf16: 5,
+                end_utf16: 2,
+            },
+            strudel_core::FormatRange {
+                start_utf16: 0,
+                end_utf16: 100,
+            },
+        ] {
+            let error = server()
+                .strudel_format(Parameters(FormatRequest {
+                    source: "note(\"c3\")".to_owned(),
+                    options: json!({}),
+                    range: Some(range),
+                }))
+                .await
+                .expect_err("invalid range is rejected");
+            assert!(!error.to_string().is_empty());
+        }
+    }
+
+    #[tokio::test]
     async fn format_reports_missing_backend() {
         let result = server()
             .strudel_format(Parameters(FormatRequest {
                 source: "note(\"c3\")".to_owned(),
                 options: json!({}),
+                range: None,
             }))
             .await
             .expect("tool-level error");

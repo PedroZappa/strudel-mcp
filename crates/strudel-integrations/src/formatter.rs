@@ -129,13 +129,23 @@ impl Formatter for FormatterAdapter {
     ) -> BoxFuture<'a, Result<FormatOutcome, IntegrationError>> {
         Box::pin(async move {
             let mut inner = self.inner.lock().await;
-            let value = inner
-                .call(json!({
+            let call = match request.range {
+                Some(range) => json!({
+                    "mode": "format_range",
+                    "source": request.source,
+                    "options": request.options,
+                    "range": {
+                        "startUtf16": range.start_utf16,
+                        "endUtf16": range.end_utf16,
+                    },
+                }),
+                None => json!({
                     "mode": "format",
                     "source": request.source,
                     "options": request.options,
-                }))
-                .await?;
+                }),
+            };
+            let value = inner.call(call).await?;
             let formatted = value["formatted"].as_str().ok_or_else(|| {
                 bridge_failed(format!(
                     "format result missing 'formatted': {}",

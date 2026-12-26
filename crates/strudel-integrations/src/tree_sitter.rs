@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 
 use strudel_core::{
     BoxFuture, BytePoint, ByteSpan, CoverageInfo, Diagnostic, DiagnosticSource, IntegrationError,
-    ParseOutcome, ParseRequest, Severity, SourceRange, StructuredNode, SyntaxParser,
+    MiniOutcome, MiniRequest, ParseOutcome, ParseRequest, Severity, SourceRange, StructuredNode,
+    SyntaxParser,
 };
 use tree_sitter::{Language, Node, Parser};
 
@@ -203,6 +204,89 @@ impl SyntaxParser for TreeSitterParser {
             })
         })
     }
+
+    fn parse_mini<'a>(
+        &'a self,
+        request: &'a MiniRequest,
+    ) -> BoxFuture<'a, Result<MiniOutcome, IntegrationError>> {
+        Box::pin(async move {
+            request.validate(self.limits.max_source_bytes, self.limits.max_nodes)?;
+            let literal = serde_json::to_string(&request.source).map_err(|error| {
+                IntegrationError::Internal(format!("mini-notation string literal: {error}"))
+            })?;
+            let wrapped = format!("s({literal})");
+            let outcome = self
+                .parse(&ParseRequest {
+                    source: wrapped,
+                    include_text: request.include_text,
+                    max_nodes: request.max_nodes,
+                })
+                .await?;
+            let mut outermost: Vec<StructuredNode> = Vec::new();
+            for pattern in outcome.mini_notation {
+                let is_nested = outermost.iter().any(|kept| {
+                    matches!(
+                        (kept.span.as_ref(), pattern.span.as_ref()),
+                        (Some(outer), Some(inner))
+                            if outer.start_byte <= inner.start_byte
+                                && outer.end_byte >= inner.end_byte
+                    )
+                });
+                if !is_nested {
+                    outermost.push(pattern);
+                }
+            }
+            let mut patterns = outermost;
+            for pattern in &mut patterns {
+                rebase_node(pattern, MINI_WRAPPER_PREFIX.len());
+            }
+            let mut diagnostics = outcome.diagnostics;
+            for diagnostic in &mut diagnostics {
+                if let Some(range) = &mut diagnostic.range {
+                    if range.start.line == 0 {
+                        range.start.utf16_column = range
+                            .start
+                            .utf16_column
+                            .saturating_sub(MINI_WRAPPER_PREFIX.len() as u32);
+                    }
+                    if range.end.line == 0 {
+                        range.end.utf16_column = range
+                            .end
+                            .utf16_column
+                            .saturating_sub(MINI_WRAPPER_PREFIX.len() as u32);
+                    }
+                }
+            }
+            Ok(MiniOutcome {
+                source: request.source.clone(),
+                patterns,
+                diagnostics,
+                truncated: outcome.truncated,
+                syntax_only: true,
+                grammar_version: outcome.coverage.grammar_version,
+            })
+        })
+    }
+}
+
+/// Prefix added to wrap mini-notation text in a JavaScript string literal.
+const MINI_WRAPPER_PREFIX: &str = "s(\"";
+
+fn rebase_node(node: &mut StructuredNode, prefix: usize) {
+    if let Some(span) = &mut node.span {
+        span.start_byte = span.start_byte.saturating_sub(prefix);
+        span.end_byte = span.end_byte.saturating_sub(prefix);
+        let prefix = prefix as u32;
+        if span.start_point.row == 0 {
+            span.start_point.byte_column = span.start_point.byte_column.saturating_sub(prefix);
+        }
+        if span.end_point.row == 0 {
+            span.end_point.byte_column = span.end_point.byte_column.saturating_sub(prefix);
+        }
+    }
+    for child in &mut node.children {
+        rebase_node(child, prefix);
+    }
 }
 
 fn point(value: tree_sitter::Point) -> BytePoint {
@@ -219,7 +303,7 @@ mod tests {
         task::{Context, Poll, Waker},
     };
 
-    use strudel_core::{ParseRequest, SyntaxParser};
+    use strudel_core::{MiniRequest, ParseRequest, SyntaxParser};
 
     use super::TreeSitterParser;
     use crate::config::Limits;
@@ -265,6 +349,42 @@ mod tests {
                 .iter()
                 .all(|node| node.kind == "mini_pattern")
         );
+    }
+
+    #[test]
+    fn parses_mini_notation_with_rebased_spans() {
+        let parser = TreeSitterParser::new(Limits::default());
+        let source = "bd sd [hh hh]";
+        let outcome = block_on(parser.parse_mini(&MiniRequest {
+            source: source.to_owned(),
+            include_text: true,
+            max_nodes: 1000,
+        }))
+        .expect("mini parse succeeds");
+        assert_eq!(outcome.source, source);
+        assert!(outcome.syntax_only);
+        assert_eq!(outcome.patterns.len(), 1);
+        assert_eq!(outcome.patterns[0].kind, "mini_pattern");
+        assert!(outcome.diagnostics.is_empty());
+        let span = outcome.patterns[0].span.expect("span");
+        assert_eq!(&source[span.start_byte..span.end_byte], source);
+    }
+
+    #[test]
+    fn mini_notation_errors_are_reported_with_source_spans() {
+        let parser = TreeSitterParser::new(Limits::default());
+        let outcome = block_on(parser.parse_mini(&MiniRequest {
+            source: "bd [hh".to_owned(),
+            include_text: true,
+            max_nodes: 1000,
+        }))
+        .expect("mini parse succeeds");
+        assert!(!outcome.diagnostics.is_empty());
+        for diagnostic in &outcome.diagnostics {
+            let range = diagnostic.range.expect("range");
+            assert!(range.start.utf16_column <= 6);
+            assert!(range.end.utf16_column <= 6);
+        }
     }
 
     #[test]

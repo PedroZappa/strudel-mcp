@@ -18,6 +18,8 @@ active body.
   fixtures and the local gate.
 - [`docs/development/release.md`](docs/development/release.md) owns the Phase 6
   release plan and its open decisions.
+- [`docs/development/LIVE_CODING_PLAN.md`](docs/development/LIVE_CODING_PLAN.md)
+  owns the Tier 1–4 live-coding expansion, boundaries and exit criteria.
 - [`docs/development/GUIDE_DOCS_HANDOFF.md`](docs/development/GUIDE_DOCS_HANDOFF.md)
   owns the Phase 2 Atlas guide-docs integration tasks and exit criteria.
 - [`../PLAN_GUIDE_DOCS.md`](../PLAN_GUIDE_DOCS.md) owns the cross-project guide
@@ -26,6 +28,8 @@ active body.
   holds the completed Phase 6 release record.
 - [`docs/archive/R-10-2026-12-26.md`](docs/archive/R-10-2026-12-26.md)
   holds the completed R-10 guide-docs closeout.
+- [`docs/archive/R-11-2026-12-26.md`](docs/archive/R-11-2026-12-26.md)
+  holds the completed R-11 Tier 1 closeout.
 - [`docs/archive/ROADMAP-2026-12-21.md`](docs/archive/ROADMAP-2026-12-21.md),
   [`docs/archive/PHASE-1-2026-12-21.md`](docs/archive/PHASE-1-2026-12-21.md) and
   [`docs/archive/PHASE-2-2026-12-21.md`](docs/archive/PHASE-2-2026-12-21.md),
@@ -51,17 +55,17 @@ active body.
 
 ## Current position
 
-Phases 0–6 and R-10 are closed. `v0.1.0` is released on GitHub with the Linux
-x64 binary archive; `main` has since upgraded to `strudel-atlas =0.2.0`, adding
-official website guides and the `strudel://atlas/guides` domain. The stdio
-server exposes six tools, a bounded Atlas resource namespace and six
-tool-grounded prompts. Atlas, tree-sitter, the pinned LSP and the pinned
-formatter are all exercised by real integration tests.
+Phases 0–6 and R-10/R-11 are closed. `v0.1.0` is released on GitHub with the
+Linux x64 binary archive; `main` since upgraded to `strudel-atlas =0.2.0` with
+official website guides and completed Tier 1. The stdio server exposes ten
+tools, a bounded Atlas resource namespace and eight tool-grounded prompts.
+Atlas, tree-sitter, the pinned LSP and the pinned formatter are all exercised
+by real integration tests.
 
 ## Active work
 
-No active implementation items. The `strdl-nvim` Phase 3 client for
-`:StrdlMcpDoc <id>` is being handled in that project.
+No active implementation items. Tier 2–4 are deferred pending operator
+authorization.
 
 ## Blocked / awaiting operator
 
@@ -72,12 +76,25 @@ No items currently blocked in this repository.
 These are out of scope until reopened by an operator. Their detail stays in the
 owning documents so a future decision does not rediscover it.
 
-- [ ] **R-07 — Mini-notation AST tools.** `strudel_parse_mini` and
-  `strudel_pattern_structure` need a documented upstream headless adapter. Do
-  not write a competing parser. Owner of detail:
-  `docs/integrations/mini-notation.md`.
+- [ ] **R-07 — Semantic mini-notation AST.** Syntax-only mini CST tools are in
+  R-11; semantic timing/evaluation still needs a documented upstream headless
+  adapter. Do not write a competing parser. Owner of detail:
+  `docs/integrations/mini-notation.md` and
+  `docs/development/LIVE_CODING_PLAN.md`.
 - [ ] **R-09 — Advanced integrations (Phase 7).** Neovim live context, runtime
-  integration and musical-intent analysis. Not on the critical path.
+  integration and musical-intent analysis. Superseded by R-13/R-14 for the
+  live-coding plan; not on the critical path.
+- [ ] **R-12 — Tier 2: LSP-backed tools for AI clients.** Completion, symbols
+  and code actions over the existing `LanguageAnalyzer` trait; Neovim keeps its
+  LSP authoritative. Owner of detail: `docs/development/LIVE_CODING_PLAN.md`.
+- [ ] **R-13 — Tier 3: opt-in live editor context bridge.** Bounded read-only
+  session context from `strdl-nvim` exposed as MCP resources and prompts; needs
+  ADRs in both projects and privacy/bounds review. Owner of detail:
+  `docs/development/LIVE_CODING_PLAN.md` and `AGENTS.md` §7.
+- [ ] **R-14 — Tier 4: isolated runtime and semantic mini analysis.** Separate
+  security-isolated runtime subsystem and upstream headless mini adapter;
+  explicit operator approval required. Owner of detail:
+  `docs/development/LIVE_CODING_PLAN.md` and `AGENTS.md` §9.
 
 ## Completed
 
@@ -92,6 +109,7 @@ owning documents so a future decision does not rediscover it.
 | R-06 / Phase 5 — AI workflows | 2026-12-21 | [`docs/archive/PHASE-5-2026-12-21.md`](docs/archive/PHASE-5-2026-12-21.md) |
 | R-05 / Phase 6 — distribution | 2026-12-26 | [`docs/archive/PHASE-6-2026-12-26.md`](docs/archive/PHASE-6-2026-12-26.md) |
 | R-10 — Atlas 0.2.0 guide docs | 2026-12-26 | [`docs/archive/R-10-2026-12-26.md`](docs/archive/R-10-2026-12-26.md) |
+| R-11 — Tier 1 live-coding completeness | 2026-12-26 | [`docs/archive/R-11-2026-12-26.md`](docs/archive/R-11-2026-12-26.md) |
 
 ## Guiding constraints
 
@@ -101,3 +119,8 @@ owning documents so a future decision does not rediscover it.
 - No arbitrary code execution from Strudel source; parsing and inspection only.
 - No network calls from tools; no diagnostics on MCP stdout.
 - Prefer reuse of Atlas, tree-sitter, LSP and formatter over reimplementation.
+- Enforced live-coding boundaries: no arbitrary code execution or runtime
+  network calls; no duplicated parser/semantic engine/docs database/formatter;
+  MCP-specific types stay out of `strudel-core`; Neovim keeps its LSP for
+  editor language features while MCP serves AI clients and opt-in docs.
+  See `docs/development/LIVE_CODING_PLAN.md`.

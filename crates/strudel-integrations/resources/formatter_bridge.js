@@ -22,9 +22,18 @@ function handle(line) {
   try {
     const formatter = createFormatter(request.options || undefined);
     if (request.mode === 'format') {
-      reply({ result: formatter.format(request.source) });
+      reply({ result: formatter.format(request.source, request.options || undefined) });
+    } else if (request.mode === 'format_range') {
+      const range = request.range;
+      if (!range || !Number.isInteger(range.startUtf16) || !Number.isInteger(range.endUtf16)
+        || range.startUtf16 < 0 || range.endUtf16 < range.startUtf16) {
+        const error = new Error('format_range requires {startUtf16, endUtf16} with 0 <= start <= end');
+        error.name = 'FormatterConfigError';
+        throw error;
+      }
+      reply({ result: formatter.formatRange(request.source, range, request.options || undefined) });
     } else if (request.mode === 'check') {
-      reply({ result: formatter.check(request.source) });
+      reply({ result: formatter.check(request.source, request.options || undefined) });
     } else {
       reply({ error: { code: 'unsupported_mode', message: `unknown mode: ${request.mode}` } });
     }

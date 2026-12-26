@@ -44,6 +44,7 @@ fn format_request() -> FormatRequest {
     FormatRequest {
         source: "$ : note(\"c3\")".to_owned(),
         options: json!({}),
+        range: None,
     }
 }
 

@@ -246,6 +246,50 @@ impl ParseRequest {
     }
 }
 
+/// Request for syntax-only mini-notation structure.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct MiniRequest {
+    /// Mini-notation pattern text (not JavaScript source).
+    #[schemars(length(min = 1, max = 65536))]
+    pub source: String,
+    #[serde(default = "default_include_text")]
+    pub include_text: bool,
+    #[serde(default = "default_max_nodes")]
+    #[schemars(range(min = 1, max = 20000))]
+    pub max_nodes: u32,
+}
+
+impl MiniRequest {
+    /// Check the mini-notation source against configured size and node limits.
+    pub fn validate(&self, max_bytes: usize, max_nodes: u32) -> Result<(), IntegrationError> {
+        if self.source.is_empty() {
+            return Err(IntegrationError::invalid_input("source must not be empty"));
+        }
+        if self.source.len() > max_bytes {
+            return Err(IntegrationError::invalid_input(format!(
+                "source must be at most {max_bytes} bytes"
+            )));
+        }
+        if !(1..=max_nodes).contains(&self.max_nodes) {
+            return Err(IntegrationError::invalid_input(format!(
+                "max_nodes must be between 1 and {max_nodes}"
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// Syntax-only mini-notation CST outcome; no timing, pitch or evaluation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct MiniOutcome {
+    pub source: String,
+    pub patterns: Vec<StructuredNode>,
+    pub diagnostics: Vec<Diagnostic>,
+    pub truncated: bool,
+    pub syntax_only: bool,
+    pub grammar_version: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct ParseOutcome {
     pub root: StructuredNode,
@@ -254,6 +298,29 @@ pub struct ParseOutcome {
     pub mini_notation: Vec<StructuredNode>,
     pub coverage: CoverageInfo,
     pub truncated: bool,
+}
+
+/// Request for one canonical documentation entity by ID or alias.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct MetadataRequest {
+    /// Canonical Atlas entity ID or alias.
+    #[schemars(length(min = 1, max = 200))]
+    pub id: String,
+}
+
+impl MetadataRequest {
+    /// Check the identifier before invoking the documentation backend.
+    pub fn validate(&self) -> Result<(), IntegrationError> {
+        if self.id.trim().is_empty() {
+            return Err(IntegrationError::invalid_input("id must not be empty"));
+        }
+        if self.id.len() > 200 {
+            return Err(IntegrationError::invalid_input(
+                "id must be at most 200 bytes",
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -274,11 +341,41 @@ pub struct Explanation {
     pub doc_ids: Vec<String>,
 }
 
+/// UTF-16 code-unit range used by the formatter's safe range mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct FormatRange {
+    #[schemars(range(min = 0))]
+    pub start_utf16: u32,
+    #[schemars(range(min = 0))]
+    pub end_utf16: u32,
+}
+
+impl FormatRange {
+    /// Check that the range is ordered.
+    pub fn validate(&self, source_len_utf16: usize) -> Result<(), IntegrationError> {
+        if self.start_utf16 > self.end_utf16 {
+            return Err(IntegrationError::invalid_input(
+                "range.start_utf16 must not exceed range.end_utf16",
+            ));
+        }
+        if (self.end_utf16 as usize) > source_len_utf16 {
+            return Err(IntegrationError::invalid_input(format!(
+                "range.end_utf16 {} exceeds source length {source_len_utf16}",
+                self.end_utf16
+            )));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct FormatRequest {
     pub source: String,
     /// Formatter options, passed through without reinterpretation.
     pub options: serde_json::Value,
+    /// Optional UTF-16 range for safe range formatting.
+    #[serde(default)]
+    pub range: Option<FormatRange>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

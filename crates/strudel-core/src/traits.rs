@@ -4,8 +4,8 @@ use crate::{
     error::IntegrationError,
     model::{
         AnalysisRequest, DocEntry, DocHit, DocQuery, ExampleRef, Explanation, FormatCheck,
-        FormatOutcome, FormatRequest, MiniAnalysis, MiniAnalysisRequest, ParseOutcome,
-        ParseRequest, ResourceBody, ResourceDescriptor,
+        FormatOutcome, FormatRequest, MiniAnalysis, MiniAnalysisRequest, MiniOutcome, MiniRequest,
+        ParseOutcome, ParseRequest, ResourceBody, ResourceDescriptor,
     },
 };
 
@@ -42,6 +42,19 @@ pub trait SyntaxParser: Send + Sync {
         &'a self,
         request: &'a ParseRequest,
     ) -> BoxFuture<'a, Result<ParseOutcome, IntegrationError>>;
+
+    /// Syntax-only mini-notation structure; no evaluation or timing semantics.
+    fn parse_mini<'a>(
+        &'a self,
+        _request: &'a MiniRequest,
+    ) -> BoxFuture<'a, Result<MiniOutcome, IntegrationError>> {
+        Box::pin(async {
+            Err(IntegrationError::unsupported(
+                "mini_notation_structure",
+                "parser does not expose mini-notation CST",
+            ))
+        })
+    }
 }
 
 /// Semantic analysis exposed by the Strudel language server.
