@@ -2,10 +2,11 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use rmcp::{ServiceExt, transport::stdio};
-use strudel_core::SessionContextProvider;
+use strudel_core::{PatternRuntime, SessionContextProvider};
 use strudel_integrations::{
-    AtlasAdapter, BackendConfig, FileContextProvider, FormatterAdapter, LspAdapter,
-    TreeSitterParser, UnavailableFormatter, UnavailableLanguageAnalyzer, UnavailableSessionContext,
+    AtlasAdapter, BackendConfig, FileContextProvider, FormatterAdapter, LoopbackPatternRuntime,
+    LspAdapter, TreeSitterParser, UnavailableFormatter, UnavailableLanguageAnalyzer,
+    UnavailablePatternRuntime, UnavailableSessionContext,
 };
 use strudel_mcp::server::StrudelServer;
 use tracing::warn;
@@ -78,6 +79,31 @@ async fn main() -> Result<()> {
         )),
     };
 
+    let runtime: Arc<dyn PatternRuntime> = match &config.runtime_endpoint {
+        Some(endpoint) => {
+            let grant_file = config.runtime_grant_file.clone().or_else(|| {
+                std::env::var("XDG_RUNTIME_DIR")
+                    .ok()
+                    .map(|dir| std::path::PathBuf::from(dir).join("strdl-mcp-runtime/grant.json"))
+            });
+            match grant_file {
+                Some(path) => match LoopbackPatternRuntime::new(endpoint.clone(), path) {
+                    Ok(adapter) => Arc::new(adapter),
+                    Err(error) => {
+                        warn!("muted runtime unavailable: {error}");
+                        Arc::new(UnavailablePatternRuntime::new(error.to_string()))
+                    }
+                },
+                None => Arc::new(UnavailablePatternRuntime::new(
+                    "STRUDEL_MCP_RUNTIME_GRANT_FILE or XDG_RUNTIME_DIR is required",
+                )),
+            }
+        }
+        None => Arc::new(UnavailablePatternRuntime::new(
+            "runtime_endpoint not configured; set STRUDEL_MCP_RUNTIME_ENDPOINT",
+        )),
+    };
+
     let server = StrudelServer::new(
         atlas.clone(),
         syntax,
@@ -85,6 +111,7 @@ async fn main() -> Result<()> {
         formatter,
         atlas,
         context,
+        runtime,
         limits,
     );
     let service = server

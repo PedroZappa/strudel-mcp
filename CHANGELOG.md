@@ -7,6 +7,13 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
 ### Added
 
+- Tier 4 A1 opt-in muted runtime evaluation (R-14, D-12 / ADR-0083):
+  `strudel_pattern_events` with `PatternRuntime` trait,
+  `UnavailablePatternRuntime`, `LoopbackPatternRuntime` reading a private
+  `0600` grant with `O_NOFOLLOW`/`fstat` checks, literal loopback endpoint
+  config, bounded NDJSON protocol and explicit error mapping. Never executes
+  code in-process or starts audio; static tools remain functional when the
+  runtime is not configured.
 - Tier 4 B2 static provenance-tagged mini enrichment (R-14):
   `strudel_pattern_structure` now always reports `semantic_limits` and, with
   `include_docs: true`, maps observed `mini_*` CST nodes to authoritative

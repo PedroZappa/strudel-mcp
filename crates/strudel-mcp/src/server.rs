@@ -20,8 +20,9 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 use strudel_core::{
     AnalysisRequest, DocQuery, DocumentationSource, FormatRequest, Formatter, IntegrationError,
-    LanguageAnalyzer, MetadataRequest, MiniOutcome, MiniRequest, ParseRequest, ResourceProvider,
-    SessionContext, SessionContextProvider, StructuredNode, SyntaxParser,
+    LanguageAnalyzer, MetadataRequest, MiniOutcome, MiniRequest, ParseRequest, PatternRunRequest,
+    PatternRuntime, ResourceProvider, SessionContext, SessionContextProvider, StructuredNode,
+    SyntaxParser,
 };
 use strudel_integrations::Limits;
 
@@ -53,6 +54,7 @@ pub struct StrudelServer {
     formatter: Arc<dyn Formatter>,
     resources: Arc<dyn ResourceProvider>,
     context: Arc<dyn SessionContextProvider>,
+    runtime: Arc<dyn PatternRuntime>,
     limits: Limits,
 }
 
@@ -112,6 +114,9 @@ impl StrudelServer {
 
 #[prompt_router]
 impl StrudelServer {
+    // Eight explicit, typed dependencies; a wrapper struct would add
+    // indirection without improving clarity at the two construction sites.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         docs: Arc<dyn DocumentationSource>,
         syntax: Arc<dyn SyntaxParser>,
@@ -119,6 +124,7 @@ impl StrudelServer {
         formatter: Arc<dyn Formatter>,
         resources: Arc<dyn ResourceProvider>,
         context: Arc<dyn SessionContextProvider>,
+        runtime: Arc<dyn PatternRuntime>,
         limits: Limits,
     ) -> Self {
         Self {
@@ -128,6 +134,7 @@ impl StrudelServer {
             formatter,
             resources,
             context,
+            runtime,
             limits,
         }
     }
@@ -488,6 +495,24 @@ impl StrudelServer {
         }
     }
 
+    #[tool(description = "Evaluate muted Strudel source and return bounded pattern events")]
+    async fn strudel_pattern_events(
+        &self,
+        Parameters(request): Parameters<PatternRunRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        request
+            .validate(self.limits.max_source_bytes)
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
+        match self.runtime.run(&request).await {
+            Ok(outcome) => {
+                let value = serde_json::to_value(outcome)
+                    .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+                Ok(CallToolResult::structured(value))
+            }
+            Err(error) => map_error(error),
+        }
+    }
+
     #[tool(
         description = "Explain a Strudel expression at a UTF-16 position using the language server"
     )]
@@ -765,11 +790,12 @@ mod tests {
     use serde_json::json;
     use strudel_core::{
         AnalysisRequest, BoxFuture, ContextLocation, DocQuery, FormatRequest, IntegrationError,
-        MetadataRequest, MiniRequest, ParseRequest, SessionContext, SessionContextProvider,
+        MetadataRequest, MiniRequest, ParseRequest, PatternRunRequest, SessionContext,
+        SessionContextProvider,
     };
     use strudel_integrations::{
         AtlasAdapter, Limits, TreeSitterParser, UnavailableFormatter, UnavailableLanguageAnalyzer,
-        UnavailableSessionContext,
+        UnavailablePatternRuntime, UnavailableSessionContext,
     };
 
     use super::session_resource;
@@ -786,6 +812,7 @@ mod tests {
             Arc::new(UnavailableFormatter::new("test stub")),
             atlas,
             Arc::new(UnavailableSessionContext::new("context disabled")),
+            Arc::new(UnavailablePatternRuntime::new("runtime disabled")),
             limits,
         )
     }
@@ -807,6 +834,7 @@ mod tests {
             Arc::new(UnavailableFormatter::new("test stub")),
             atlas,
             Arc::new(StaticContext(context)),
+            Arc::new(UnavailablePatternRuntime::new("runtime disabled")),
             limits,
         )
     }
@@ -1103,6 +1131,47 @@ mod tests {
                 "backend_unavailable",
                 "{name}"
             );
+        }
+    }
+
+    #[tokio::test]
+    async fn pattern_events_reports_unavailable_runtime_and_bad_bounds() {
+        let valid = server()
+            .strudel_pattern_events(Parameters(PatternRunRequest {
+                source: "s(\"bd sd\")".to_owned(),
+                max_events: 50,
+                max_ms: 2000,
+            }))
+            .await
+            .expect("tool-level error");
+        assert_eq!(valid.is_error, Some(true));
+        assert_eq!(
+            valid.structured_content.expect("structured")["code"],
+            "backend_unavailable"
+        );
+
+        for request in [
+            PatternRunRequest {
+                source: "".to_owned(),
+                max_events: 50,
+                max_ms: 2000,
+            },
+            PatternRunRequest {
+                source: "s(\"bd\")".to_owned(),
+                max_events: 999,
+                max_ms: 2000,
+            },
+            PatternRunRequest {
+                source: "s(\"bd\")".to_owned(),
+                max_events: 50,
+                max_ms: 99999,
+            },
+        ] {
+            let error = server()
+                .strudel_pattern_events(Parameters(request))
+                .await
+                .expect_err("invalid request is a protocol error");
+            assert!(!error.to_string().is_empty());
         }
     }
 

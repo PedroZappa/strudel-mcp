@@ -29,8 +29,10 @@ make build-release
 `make check` runs the package-scoped format check, workspace check, Clippy with
 warnings denied, and all tests. `make package` stages a distributable directory
 under `dist/`. Backend locations can be overridden with `STRUDEL_MCP_LSP_COMMAND`,
-`STRUDEL_MCP_NODE_RUNTIME`, `STRUDEL_MCP_FORMATTER_BRIDGE` and
-`STRUDEL_MCP_ATLAS_DATA_ROOT`.
+`STRUDEL_MCP_NODE_RUNTIME`, `STRUDEL_MCP_FORMATTER_BRIDGE`,
+`STRUDEL_MCP_ATLAS_DATA_ROOT`, `STRUDEL_MCP_CONTEXT_FILE` and the opt-in
+muted runtime settings `STRUDEL_MCP_RUNTIME_ENDPOINT` /
+`STRUDEL_MCP_RUNTIME_GRANT_FILE`.
 
 See `docs/development/release.md` for the Phase 6 release plan and its open
 decisions.

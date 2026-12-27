@@ -55,6 +55,10 @@ pub struct BackendConfig {
     pub formatter_bridge: Option<PathBuf>,
     /// Optional allow-listed live editor context snapshot file.
     pub context_file: Option<PathBuf>,
+    /// Opt-in literal loopback endpoint of the dedicated muted runtime listener.
+    pub runtime_endpoint: Option<String>,
+    /// Private `0600` grant file written by `strdl-nvim` (ADR-0083).
+    pub runtime_grant_file: Option<PathBuf>,
     pub limits: Limits,
 }
 
@@ -74,6 +78,8 @@ impl Default for BackendConfig {
                 PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/formatter_bridge.js"),
             ),
             context_file: None,
+            runtime_endpoint: None,
+            runtime_grant_file: None,
             limits: Limits::default(),
         }
     }
@@ -102,6 +108,20 @@ impl BackendConfig {
             && context.as_os_str().is_empty()
         {
             return Err("context_file must not be empty when set".to_owned());
+        }
+        if let Some(endpoint) = &self.runtime_endpoint {
+            let valid = endpoint
+                .strip_prefix("127.0.0.1:")
+                .and_then(|port| port.parse::<u16>().ok())
+                .is_some_and(|port| port > 0);
+            if !valid {
+                return Err("runtime_endpoint must be literal 127.0.0.1:<port>".to_owned());
+            }
+        }
+        if let Some(grant) = &self.runtime_grant_file
+            && grant.as_os_str().is_empty()
+        {
+            return Err("runtime_grant_file must not be empty when set".to_owned());
         }
         Ok(())
     }
@@ -153,6 +173,12 @@ impl BackendConfig {
         }
         if let Some(value) = string("STRUDEL_MCP_CONTEXT_FILE")? {
             self.context_file = Some(PathBuf::from(value));
+        }
+        if let Some(value) = string("STRUDEL_MCP_RUNTIME_ENDPOINT")? {
+            self.runtime_endpoint = Some(value);
+        }
+        if let Some(value) = string("STRUDEL_MCP_RUNTIME_GRANT_FILE")? {
+            self.runtime_grant_file = Some(PathBuf::from(value));
         }
         if let Some(value) = limit("STRUDEL_MCP_MAX_SOURCE_BYTES")? {
             self.limits.max_source_bytes = value;

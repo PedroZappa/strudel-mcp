@@ -85,8 +85,14 @@ Tasks:
 - Add fake-runtime unit/stdio tests (happy path, denied consent, expired
   token, timeout, bound enforcement, network-map block, malformed response).
 
-Exit criteria: `make verify` green; all static tools still work when the
-runtime endpoint or grant is absent; no stdout pollution.
+Exit criteria (verified 2026-12-27 on `dev`): `make verify` green (88 tests,
+Clippy clean); stdio test discovers all 14 tools and checks
+`strudel_pattern_events` returns `backend_unavailable` without a runtime;
+`runtime.rs` fake-listener tests cover happy path, explicit error codes,
+grant validation and timeouts; real end-to-end check against the `strdl-nvim`
+muted listener returned `evaluated: true`, `audible: false`, events
+`{"s":"bd"}` / `{"s":"sd"}` for `s("bd sd")`, propagated
+`network_samples_blocked`, and completed clean revoke.
 
 ## Phase 3 — Integration, security review and distribution
 

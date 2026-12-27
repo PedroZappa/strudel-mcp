@@ -5,11 +5,12 @@ with `schemars` (JSON Schema 2020-12). Examples below are illustrative JSON,
 not normative schema text.
 
 Atlas is AGPL-3.0-or-later and pinned from crates.io at `=0.2.0`. The stdio
-server exposes thirteen tools: `strudel_lookup`, `strudel_inspect`,
+server exposes fourteen tools: `strudel_lookup`, `strudel_inspect`,
 `strudel_parse_mini`, `strudel_pattern_structure`, `strudel_find_examples`,
 `strudel_api_metadata`, `strudel_validate`, `strudel_diagnostics`,
 `strudel_explain`, `strudel_complete`, `strudel_symbols`,
-`strudel_code_actions` and `strudel_format`. All tools return structured JSON;
+`strudel_code_actions`, `strudel_pattern_events` and `strudel_format`.
+All tools return structured JSON;
 none returns unstructured prose as its primary result.
 
 OpenCode prefixes tools with the configured server name. With a server named
@@ -225,7 +226,29 @@ tools exist for AI clients such as OpenCode.
 Malformed backend responses and unavailable capabilities return explicit
 `backend_failed` or `unsupported` tool errors, never empty success results.
 
-## Implemented in Phase 3, Tier 1 and Tier 2
+## `strudel_pattern_events` (Tier 4 A1, D-12)
+
+Opt-in muted runtime evaluation through `strdl-nvim`'s dedicated helper
+listener (ADR-0083). Requires `STRUDEL_MCP_RUNTIME_ENDPOINT` (literal
+`127.0.0.1:<port>`) and a private `0600` grant file at
+`STRUDEL_MCP_RUNTIME_GRANT_FILE` (or `$XDG_RUNTIME_DIR/strdl-mcp-runtime/grant.json`)
+written by `:StrdlGrantMcpEval` with ≤ 60 s absolute expiry. Never executes
+user code in this process and never starts audio.
+
+Input: `source` (1..=65536 bytes), `max_events` (1..=200, default 200),
+`max_ms` (1..=5000, default 2000).
+
+Output: `evaluated: true`, `audible: false`, `runtime_version`, `events`
+(`onset`, `cycle`, `value`, `kind`, `duration`; bounded count and string
+lengths), `cycle_duration`, `truncated`, `network_samples_blocked`.
+
+Errors are tool-level and explicit: `backend_unavailable` when no endpoint or
+grant exists or consent expired; `backend_failed` with `network_samples_blocked`
+for static prefilter rejection, `sandbox_failure` for rejected playback
+entrypoints, and timeout/malformed-response reasons. Never returns an empty
+success when evaluation was blocked or failed.
+
+## Implemented in Phase 3, Tiers 1, 2 and 4 A1
 
 | Tool | Backend | Notes |
 |---|---|---|
@@ -240,6 +263,7 @@ Malformed backend responses and unavailable capabilities return explicit
 | `strudel_complete` | `LanguageAnalyzer` (LSP) | Bounded completion candidates |
 | `strudel_symbols` | `LanguageAnalyzer` (LSP) | Bounded flattened document symbols |
 | `strudel_code_actions` | `LanguageAnalyzer` (LSP) | Bounded code action summaries; no edits applied |
+| `strudel_pattern_events` | `PatternRuntime` (loopback) | Opt-in muted runtime events; `audible: false` enforced |
 
 `strudel_format` accepts an optional `range:
 {"start_utf16": N, "end_utf16": M}` (UTF-16 code units) and delegates to

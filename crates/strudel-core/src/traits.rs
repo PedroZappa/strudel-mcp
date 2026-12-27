@@ -5,8 +5,8 @@ use crate::{
     model::{
         AnalysisRequest, CodeActionOutcome, CompletionOutcome, DocEntry, DocHit, DocQuery,
         ExampleRef, Explanation, FormatCheck, FormatOutcome, FormatRequest, MiniAnalysis,
-        MiniAnalysisRequest, MiniOutcome, MiniRequest, ParseOutcome, ParseRequest, ResourceBody,
-        ResourceDescriptor, SessionContext, SymbolOutcome,
+        MiniAnalysisRequest, MiniOutcome, MiniRequest, ParseOutcome, ParseRequest, PatternEvents,
+        PatternRunRequest, ResourceBody, ResourceDescriptor, SessionContext, SymbolOutcome,
     },
 };
 
@@ -131,6 +131,24 @@ pub trait ResourceProvider: Send + Sync {
         &'a self,
         uri: &'a str,
     ) -> BoxFuture<'a, Result<Option<ResourceBody>, IntegrationError>>;
+}
+
+/// Opt-in, muted runtime evaluation of Strudel source (ADR D-12).
+///
+/// Implementations must never execute user code in-process and must keep
+/// `audible: false` enforced by an isolated process.
+pub trait PatternRuntime: Send + Sync {
+    fn run<'a>(
+        &'a self,
+        _request: &'a PatternRunRequest,
+    ) -> BoxFuture<'a, Result<PatternEvents, IntegrationError>> {
+        Box::pin(async {
+            Err(IntegrationError::unsupported(
+                "pattern_events",
+                "runtime evaluation is not configured",
+            ))
+        })
+    }
 }
 
 /// Read-only provider for bounded live editor context snapshots.

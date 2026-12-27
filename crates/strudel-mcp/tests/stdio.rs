@@ -102,6 +102,7 @@ async fn stdio_server_discovers_and_calls_tools() {
         "strudel_complete",
         "strudel_symbols",
         "strudel_code_actions",
+        "strudel_pattern_events",
     ] {
         assert!(names.contains(&expected), "missing tool {expected}");
     }
@@ -303,6 +304,25 @@ async fn stdio_server_discovers_and_calls_tools() {
             .expect("completion array")
             .iter()
             .any(|item| item["label"] == "gain")
+    );
+
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 16,
+            "method": "tools/call",
+            "params": {
+                "name": "strudel_pattern_events",
+                "arguments": {"source": "s(\"bd sd\")"}
+            }
+        }),
+    )
+    .await;
+    let events = read_response(&mut stdout).await;
+    assert_eq!(
+        events["result"]["structuredContent"]["code"],
+        "backend_unavailable"
     );
 
     send(

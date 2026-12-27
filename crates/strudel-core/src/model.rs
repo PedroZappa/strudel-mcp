@@ -459,6 +459,75 @@ pub struct CodeActionOutcome {
     pub truncated: bool,
 }
 
+/// One bounded event from a muted Strudel runtime evaluation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct PatternEvent {
+    pub onset: f64,
+    pub cycle: u32,
+    pub value: String,
+    pub kind: String,
+    pub duration: f64,
+}
+
+/// Request for opt-in muted runtime evaluation of Strudel source.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct PatternRunRequest {
+    /// Strudel source to evaluate without audible output.
+    #[schemars(length(min = 1, max = 65536))]
+    pub source: String,
+    #[serde(default = "default_max_events")]
+    #[schemars(range(min = 1, max = 200))]
+    pub max_events: u32,
+    #[serde(default = "default_max_ms")]
+    #[schemars(range(min = 1, max = 5000))]
+    pub max_ms: u32,
+}
+
+const fn default_max_events() -> u32 {
+    200
+}
+
+const fn default_max_ms() -> u32 {
+    2000
+}
+
+impl PatternRunRequest {
+    /// Validate the request against domain and runtime bounds.
+    pub fn validate(&self, max_bytes: usize) -> Result<(), IntegrationError> {
+        if self.source.is_empty() {
+            return Err(IntegrationError::invalid_input("source must not be empty"));
+        }
+        if self.source.len() > max_bytes {
+            return Err(IntegrationError::invalid_input(format!(
+                "source must be at most {max_bytes} bytes"
+            )));
+        }
+        if !(1..=200).contains(&self.max_events) {
+            return Err(IntegrationError::invalid_input(
+                "max_events must be between 1 and 200",
+            ));
+        }
+        if !(1..=5000).contains(&self.max_ms) {
+            return Err(IntegrationError::invalid_input(
+                "max_ms must be between 1 and 5000",
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Bounded, muted runtime evaluation outcome.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct PatternEvents {
+    pub evaluated: bool,
+    pub audible: bool,
+    pub runtime_version: String,
+    pub events: Vec<PatternEvent>,
+    pub cycle_duration: Option<f64>,
+    pub truncated: bool,
+    pub network_samples_blocked: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Explanation {
     pub title: String,
