@@ -57,8 +57,15 @@ Tasks:
   `docs/MCP_CONTEXT_MANUAL.md` and ADR-0083 verification notes; add
   deterministic specs with a fake listener/evaluator.
 
-Exit criteria: `NO_COLOR=1 make verify` green; real helper opt-in test shows
-muted-only evaluation, no audio start, no CDP listener and revocation.
+Exit criteria (verified 2026-12-27 in `strdl-nvim` commits `31c0fcc`,
+`f4978b4`): `NO_COLOR=1 make verify` green (1186 checks, 74/74 specs);
+deterministic `tests/helper/mcp-runtime.test.mjs` and
+`tests/unit/mcp_runtime_spec.lua` cover grant lifecycle, caps, prefilter,
+playback refusal, token/generation checks and revoke; real opt-in listener
+smoke with Playwright bundled Chromium 159.0.8154.6 returned muted events for
+`s("bd sd")` (`evaluated: true`, `audible: false`, `{"s":"bd"}` / `{"s":"sd"}`)
+and clean revoke ack + exit 0. No audible output or CDP listener; N-7 WebRTC
+flag and `revoke` ack schema enforced.
 
 ## Phase 2 — `strudel-mcp` runtime client
 
