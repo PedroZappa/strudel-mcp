@@ -109,14 +109,10 @@ impl BackendConfig {
         {
             return Err("context_file must not be empty when set".to_owned());
         }
-        if let Some(endpoint) = &self.runtime_endpoint {
-            let valid = endpoint
-                .strip_prefix("127.0.0.1:")
-                .and_then(|port| port.parse::<u16>().ok())
-                .is_some_and(|port| port > 0);
-            if !valid {
-                return Err("runtime_endpoint must be literal 127.0.0.1:<port>".to_owned());
-            }
+        if let Some(endpoint) = &self.runtime_endpoint
+            && !valid_loopback_endpoint(endpoint)
+        {
+            return Err("runtime_endpoint must be literal 127.0.0.1:<port>".to_owned());
         }
         if let Some(grant) = &self.runtime_grant_file
             && grant.as_os_str().is_empty()
@@ -199,6 +195,22 @@ impl BackendConfig {
     pub fn validate_query(&self, query: &DocQuery) -> Result<(), IntegrationError> {
         query.validate(self.limits.max_search_limit)
     }
+}
+
+/// Strict literal loopback endpoint grammar shared by config and runtime.
+pub(crate) fn valid_loopback_endpoint(endpoint: &str) -> bool {
+    let Some(port) = endpoint.strip_prefix("127.0.0.1:") else {
+        return false;
+    };
+    let bytes = port.as_bytes();
+    if bytes.is_empty()
+        || bytes.len() > 5
+        || bytes[0] == b'0'
+        || !bytes.iter().all(u8::is_ascii_digit)
+    {
+        return false;
+    }
+    port.parse::<u16>().is_ok_and(|value| value > 0)
 }
 
 #[cfg(test)]

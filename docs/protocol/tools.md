@@ -231,7 +231,8 @@ Malformed backend responses and unavailable capabilities return explicit
 Opt-in muted runtime evaluation through `strdl-nvim`'s dedicated helper
 listener (ADR-0083). Requires `STRUDEL_MCP_RUNTIME_ENDPOINT` (literal
 `127.0.0.1:<port>`) and a private `0600` grant file at
-`STRUDEL_MCP_RUNTIME_GRANT_FILE` (or `$XDG_RUNTIME_DIR/strdl-mcp-runtime/grant.json`)
+`STRUDEL_MCP_RUNTIME_GRANT_FILE` (or
+`$XDG_RUNTIME_DIR/nvim/strdl-mcp-runtime/grant.json`)
 written by `:StrdlGrantMcpEval` with ≤ 60 s absolute expiry. Never executes
 user code in this process and never starts audio.
 

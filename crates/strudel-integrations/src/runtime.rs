@@ -16,10 +16,12 @@ use std::{
 use serde_json::{Value, json};
 use strudel_core::{BoxFuture, IntegrationError, PatternEvents, PatternRunRequest, PatternRuntime};
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::TcpStream,
     time::timeout,
 };
+
+use crate::config::valid_loopback_endpoint;
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(8);
 const MAX_RESPONSE_BYTES: usize = 64 * 1024;
@@ -60,11 +62,7 @@ pub struct LoopbackPatternRuntime {
 impl LoopbackPatternRuntime {
     /// Create a runtime client for a literal loopback endpoint and grant file.
     pub fn new(endpoint: String, grant_file: PathBuf) -> Result<Self, IntegrationError> {
-        let valid = endpoint
-            .strip_prefix("127.0.0.1:")
-            .and_then(|port| port.parse::<u16>().ok())
-            .is_some_and(|port| port > 0);
-        if !valid {
+        if !valid_loopback_endpoint(&endpoint) {
             return Err(IntegrationError::invalid_input(
                 "runtime_endpoint must be literal 127.0.0.1:<port>",
             ));
@@ -105,10 +103,21 @@ impl LoopbackPatternRuntime {
                 backend: "runtime".to_owned(),
                 reason: format!("cannot stat runtime grant: {error}"),
             })?;
-        if meta.mode() & 0o777 != 0o600 || meta.len() > MAX_GRANT_BYTES {
+        #[cfg(target_os = "linux")]
+        let uid_matches = fs::metadata("/proc/self")
+            .map(|process| process.uid() == meta.uid())
+            .unwrap_or(false);
+        #[cfg(not(target_os = "linux"))]
+        let uid_matches = true;
+        if !meta.is_file()
+            || meta.mode() & 0o7777 != 0o600
+            || meta.len() == 0
+            || meta.len() > MAX_GRANT_BYTES
+            || !uid_matches
+        {
             return Err(IntegrationError::BackendFailed {
                 backend: "runtime".to_owned(),
-                reason: "runtime grant mode or size invalid".to_owned(),
+                reason: "runtime grant fd validation failed".to_owned(),
             });
         }
         let mut raw = String::new();
@@ -190,7 +199,7 @@ impl PatternRuntime for LoopbackPatternRuntime {
                     .flush()
                     .await
                     .map_err(|error| backend_failed(format!("runtime flush: {error}")))?;
-                let mut reader = BufReader::new(stream);
+                let mut reader = BufReader::new(stream).take((MAX_RESPONSE_BYTES + 1) as u64);
                 let mut response = String::new();
                 let read = reader
                     .read_line(&mut response)
@@ -199,7 +208,7 @@ impl PatternRuntime for LoopbackPatternRuntime {
                 if read == 0 {
                     return Err(backend_failed("runtime closed connection"));
                 }
-                if response.len() > MAX_RESPONSE_BYTES {
+                if response.len() > MAX_RESPONSE_BYTES || !response.ends_with('\n') {
                     return Err(backend_failed("runtime response exceeds size limit"));
                 }
                 Ok(response)
@@ -233,6 +242,13 @@ impl PatternRuntime for LoopbackPatternRuntime {
                     "runtime response did not assert evaluated=true and audible=false",
                 ));
             }
+            let truncated = result["truncated"]
+                .as_bool()
+                .ok_or_else(|| backend_failed("runtime response missing 'truncated' boolean"))?;
+            let network_samples_blocked =
+                result["network_samples_blocked"].as_bool().ok_or_else(|| {
+                    backend_failed("runtime response missing 'network_samples_blocked' boolean")
+                })?;
             let events = result["events"]
                 .as_array()
                 .ok_or_else(|| backend_failed("runtime response missing 'events' array"))?;
@@ -241,16 +257,42 @@ impl PatternRuntime for LoopbackPatternRuntime {
                     "runtime returned more events than requested",
                 ));
             }
-            let parsed = events
-                .iter()
-                .map(|item| strudel_core::PatternEvent {
-                    onset: item["onset"].as_f64().unwrap_or(0.0),
+            let mut parsed = Vec::with_capacity(events.len());
+            for item in events {
+                let onset = item["onset"]
+                    .as_f64()
+                    .filter(|v| v.is_finite())
+                    .ok_or_else(|| backend_failed("runtime event missing finite 'onset'"))?;
+                let duration = item["duration"]
+                    .as_f64()
+                    .filter(|v| v.is_finite())
+                    .ok_or_else(|| backend_failed("runtime event missing finite 'duration'"))?;
+                let value = item["value"]
+                    .as_str()
+                    .ok_or_else(|| backend_failed("runtime event missing 'value' string"))?;
+                let kind = item["kind"]
+                    .as_str()
+                    .ok_or_else(|| backend_failed("runtime event missing 'kind' string"))?;
+                if value.len() > 256 || kind.len() > 64 {
+                    return Err(backend_failed("runtime event field exceeds bound"));
+                }
+                parsed.push(strudel_core::PatternEvent {
+                    onset,
                     cycle: item["cycle"].as_u64().unwrap_or(0) as u32,
-                    value: item["value"].as_str().unwrap_or("").to_owned(),
-                    kind: item["kind"].as_str().unwrap_or("event").to_owned(),
-                    duration: item["duration"].as_f64().unwrap_or(0.0),
-                })
-                .collect();
+                    value: value.to_owned(),
+                    kind: kind.to_owned(),
+                    duration,
+                });
+            }
+            let cycle_duration = match result.get("cycle_duration") {
+                Some(Value::Null) | None => None,
+                Some(value) => Some(
+                    value
+                        .as_f64()
+                        .filter(|v| v.is_finite())
+                        .ok_or_else(|| backend_failed("runtime cycle_duration is not finite"))?,
+                ),
+            };
             Ok(PatternEvents {
                 evaluated: true,
                 audible: false,
@@ -259,11 +301,9 @@ impl PatternRuntime for LoopbackPatternRuntime {
                     .unwrap_or("unknown")
                     .to_owned(),
                 events: parsed,
-                cycle_duration: result["cycle_duration"].as_f64(),
-                truncated: result["truncated"].as_bool().unwrap_or(false),
-                network_samples_blocked: result["network_samples_blocked"]
-                    .as_bool()
-                    .unwrap_or(false),
+                cycle_duration,
+                truncated,
+                network_samples_blocked,
             })
         })
     }
@@ -401,6 +441,68 @@ mod tests {
             error.to_string().contains("network_samples_blocked"),
             "{error}"
         );
+        server.await.expect("server task");
+        fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    #[test]
+    fn loopback_endpoint_grammar_is_strict() {
+        for valid in ["127.0.0.1:1", "127.0.0.1:65535"] {
+            assert!(crate::config::valid_loopback_endpoint(valid), "{valid}");
+        }
+        for invalid in [
+            "127.0.0.1:0",
+            "127.0.0.1:99999",
+            "127.0.0.1:+80",
+            "127.0.0.1:080",
+            "localhost:8080",
+            "http://127.0.0.1:8080",
+        ] {
+            assert!(
+                !crate::config::valid_loopback_endpoint(invalid),
+                "{invalid}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn response_missing_completeness_flags_is_rejected() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let endpoint = format!("127.0.0.1:{}", listener.local_addr().expect("addr").port());
+        let dir = std::env::temp_dir().join(format!("strudel-mcp-rt-flags-{}-{}", id(), now_ms()));
+        fs::create_dir_all(&dir).expect("dir");
+        let grant = dir.join("grant.json");
+        fs::write(
+            &grant,
+            json!({"token":"a".repeat(64),"generation":1,
+            "expires_at_ms":now_ms()+60000})
+            .to_string(),
+        )
+        .expect("write grant");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&grant, fs::Permissions::from_mode(0o600)).expect("chmod");
+        }
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.expect("accept");
+            let mut reader = BufReader::new(stream);
+            let mut line = String::new();
+            reader.read_line(&mut line).await.expect("read");
+            let body = json!({"result":{"evaluated":true,"audible":false,
+                "runtime_version":"test","events":[],"cycle_duration":1}});
+            let mut writer = reader.into_inner();
+            writer
+                .write_all((body.to_string() + "\n").as_bytes())
+                .await
+                .expect("write");
+        });
+        let runtime = LoopbackPatternRuntime::new(endpoint, grant).expect("runtime");
+        let error = runtime
+            .run(&request())
+            .await
+            .expect_err("missing flags rejected");
+        assert!(error.to_string().contains("missing 'truncated'"), "{error}");
         server.await.expect("server task");
         fs::remove_dir_all(&dir).expect("cleanup");
     }

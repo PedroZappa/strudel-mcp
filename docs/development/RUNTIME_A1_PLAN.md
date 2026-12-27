@@ -100,10 +100,37 @@ Depends on: Phase 2.
 
 Tasks:
 - Opt-in real end-to-end integration check (outside required gates) across
-  Neovim → helper → `strudel-mcp` → MCP client.
-- Security audit of the implemented listener, token handling and bounds.
+  Neovim → helper → `strudel-mcp` → MCP client: **verified 2026-12-27** with
+  `strudel_pattern_events` returning muted events, explicit
+  `network_samples_blocked` propagation and clean revoke ack.
+- Security audit of the implemented listener, token handling and bounds:
+  **completed 2026-12-27**; F-1..F-10 resolved or bounded as follows.
+  High: `revoke` authenticates against the still-live grant before clearing it
+  and awaits the ack; browser/route/CSP-blocked egress sets
+  `network_samples_blocked` and `truncated: true` in the response.
+  Medium: generation and absolute expiry rechecked before commit; process-group
+  `SIGTERM`→`SIGKILL` with exit confirmation and exponential respawn backoff;
+  `O_NOFOLLOW|O_CLOEXEC` + `fstat` uid/mode/size grant checks in both projects;
+  `vim.uv.hrtime()`-anchored absolute TTL ≤ 60 s and aligned default grant
+  path (`$XDG_RUNTIME_DIR/nvim/strdl-mcp-runtime/grant.json`); strict request
+  key allowlists, invalid-token backoff, pre-concat size cap, in-flight idle
+  timeout guard and coarse playback prefilter covering `start()` and computed
+  bracket forms. Low: strict endpoint grammar, bounded Rust response line,
+  required completeness flags, finite/bounded event fields, explicit grant
+  clear errors and `0700` dir enforcement. Known limitation: the muted browser
+  loads the operator page (with `--mute-audio`, `autostart: false`, CSP and
+  post-boot removal of audio globals) rather than a dedicated minimal HTML
+  entrypoint; the REPL accepts mini-notation source, not arbitrary JS.
 - Extend the opt-in manual wizard with consent → muted evaluation →
-  revocation cases; update notices, changelogs and release notes.
+  revocation cases: **done** in `strdl-nvim` `scripts/mcp-runtime-manual.mjs`
+  (`make mcp-runtime-manual`, 5 escalating cases, `docs/MCP_RUNTIME_MANUAL.md`,
+  deterministic structural spec `tests/helper/mcp-runtime-manual.test.mjs`;
+  `NO_COLOR=1 make verify` green with 1190 checks).
+- Licensing/notice review: **no new Rust or npm dependencies** in either
+  repository (`Cargo.toml`/`package.json` unchanged); Playwright bundled
+  Chromium is installed locally for opt-in verification only, not bundled in
+  any distribution. `THIRD_PARTY_NOTICES.md` and `licenses/INDEX.md` need no
+  new entries. Human wizard verdicts remain an operator action.
 
-Exit criteria: audit findings resolved; manual wizard verdicts recorded;
-licensing/notice review complete.
+Exit criteria: audit findings resolved; manual wizard verdicts recorded by
+an operator; licensing/notice review complete.

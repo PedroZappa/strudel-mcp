@@ -14,6 +14,11 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
   config, bounded NDJSON protocol and explicit error mapping. Never executes
   code in-process or starts audio; static tools remain functional when the
   runtime is not configured.
+- A1 audit hardening: strict `127.0.0.1:<1..65535>` endpoint grammar, `fstat`
+  uid/regular-file/mode checks on the `0600` grant fd, bounded response line
+  reads via `BufReader::take`, required `truncated` and
+  `network_samples_blocked` booleans and finite/bounded event fields, default
+  grant path aligned with `strdl-nvim`'s `$XDG_RUNTIME_DIR/nvim` dir.
 - Tier 4 B2 static provenance-tagged mini enrichment (R-14):
   `strudel_pattern_structure` now always reports `semantic_limits` and, with
   `include_docs: true`, maps observed `mini_*` CST nodes to authoritative
