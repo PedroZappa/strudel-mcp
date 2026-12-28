@@ -30,6 +30,14 @@ const MAX_GRANT_BYTES: u64 = 4096;
 #[cfg(target_os = "linux")]
 const NOFOLLOW_CLOEXEC: i32 = 0o400000 | 0o2000000;
 
+#[cfg(target_os = "macos")]
+const NOFOLLOW_CLOEXEC: i32 = 0o200000 | 0o1000000;
+
+#[cfg(not(target_os = "linux"))]
+unsafe extern "C" {
+    fn geteuid() -> u32;
+}
+
 /// Reported when no muted runtime endpoint is configured.
 pub struct UnavailablePatternRuntime {
     reason: String,
@@ -88,7 +96,7 @@ impl LoopbackPatternRuntime {
         }
         let mut options = OpenOptions::new();
         options.read(true);
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         options.custom_flags(NOFOLLOW_CLOEXEC);
         let mut file =
             options
@@ -108,7 +116,7 @@ impl LoopbackPatternRuntime {
             .map(|process| process.uid() == meta.uid())
             .unwrap_or(false);
         #[cfg(not(target_os = "linux"))]
-        let uid_matches = true;
+        let uid_matches = unsafe { geteuid() } == meta.uid();
         if !meta.is_file()
             || meta.mode() & 0o7777 != 0o600
             || meta.len() == 0
