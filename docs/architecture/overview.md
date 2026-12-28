@@ -38,9 +38,9 @@ and should answer `server/discover`.
 | Component | Form | License | Reusable for | Main limitation |
 |---|---|---|---|---|
 | `strudel-atlas` 0.2.0 | Rust lib + `atlas` CLI; crates.io `=0.2.0` pinned | AGPL-3.0-or-later | Authoritative docs (including official website guides), typed entities, ranked search, examples | `Atlas::open` needs runtime `data/`, but `Atlas::from_json` loads the embedded dataset |
-| `tree-sitter-strudel` 2.2.1 | Published Rust crate + npm/PyPI/Swift bindings | **AGPL-3.0-or-later** | Structural parsing, mini-notation CST, queries | No semantics; known JS syntax gaps; copyleft obligations |
-| `strudel-lsp-server` 1.8.0 | Published npm binary, stdio LSP | **AGPL-3.0-or-later** | Diagnostics, hover, completion, signature help, symbols, formatting façade | Node 24/26 required; no raw mini AST or full semantic JSON over LSP; no custom methods |
-| `strudel-formatter` 0.2.0 | Published npm CommonJS library | **AGPL-3.0-or-later** | `strudel_format` | No CLI/JSON transport; Node adapter required; pins parser 2.2.1 (AGPL-3.0-or-later) |
+| `tree-sitter-strudel` 3.0.2 | Published Rust crate + npm/PyPI/Swift bindings | **AGPL-3.0-or-later** | Structural parsing, mini-notation CST, queries | No semantics; remaining JS coverage limits (`**`, rest/spread, loops, classes); copyleft obligations |
+| `strudel-lsp-server` 1.9.4 | Published npm binary, stdio LSP | **AGPL-3.0-or-later** | Diagnostics, hover, completion, signature help, symbols, formatting façade | Node 24/26 required; no raw mini AST or full semantic JSON over LSP; no custom methods |
+| `strudel-formatter` 0.3.1 | Published npm CommonJS library | **AGPL-3.0-or-later** | `strudel_format` | No CLI/JSON transport; Node adapter required; pins parser 3.0.2 (AGPL-3.0-or-later) |
 
 What exists and can be reused: Atlas's knowledge model, entity data, and
 ranking; tree-sitter's grammar, CST, queries, and corpus; the LSP's analysis
@@ -104,10 +104,10 @@ missing Node runtime degrades only the tools that need it.
 
 - `rmcp`: crates.io, explicit feature set, lockfile committed.
 - `tree-sitter` / `tree-sitter-strudel`: crates.io, exact pins
-  (`=0.25.10` / `=2.2.1`) per upstream compatibility policy.
+  (`=0.25.10` / `=3.0.2`) per upstream compatibility policy.
 - `strudel-atlas`: crates.io exact pin `=0.2.0` (D-09 resolved 2026-12-22;
   upgraded 2026-12-26 for official website guides).
-- LSP/formatter: npm packages pinned exactly (`1.8.0` / `0.2.0`); installation
+- LSP/formatter: npm packages pinned exactly (`1.9.4` / `0.3.1`); installation
   requires explicit approval.
 
 ### 4.5 Protocol posture
@@ -166,7 +166,7 @@ requirement to create empty files now.
 `strudel-core`: `serde`, `serde_json`, `thiserror`, `schemars`.
 
 `strudel-integrations`: `strudel-core`, `strudel-atlas = "=0.2.0"`,
-`tree-sitter = "=0.25.10"`, `tree-sitter-strudel = "=2.2.1"`, `tokio`
+`tree-sitter = "=0.25.10"`, `tree-sitter-strudel = "=3.0.2"`, `tokio`
 (process/IO for later adapters), `tracing`.
 
 `strudel-mcp`: `strudel-core`, `strudel-integrations`, `rmcp` with

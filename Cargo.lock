@@ -1020,9 +1020,9 @@ checksum = "009994f150cc0cd50ff54917d5bc8bffe8cad10ca10d81c34da2ec421ae61782"
 
 [[package]]
 name = "tree-sitter-strudel"
-version = "2.2.1"
+version = "3.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e847ea8bf3b98271b966e37f34cf0b19a8396180c5c6201c6a06840ff4d13035"
+checksum = "93c9b8fa9393325ac86f897258738f1cf87256ec686d56a38f4fdee5d1b57e2c"
 dependencies = [
  "cc",
  "tree-sitter-language",

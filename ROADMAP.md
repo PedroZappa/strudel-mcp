@@ -85,7 +85,9 @@ official website guides, Tier 1–3 and Tier 4 A1; `v0.1.0` remains the earlier
 release. The stdio server exposes fourteen tools, a bounded Atlas resource
 namespace, three opt-in session context resources and nine tool-grounded
 prompts. Atlas, tree-sitter, the pinned LSP and the pinned formatter are all
-exercised by real integration tests.
+exercised by real integration tests. A coordinated pin refresh now aligns the
+backends on `tree-sitter-strudel =3.0.2`, `strudel-lsp-server@1.9.4` and
+`strudel-formatter@0.3.1` (R-23).
 
 ## Active work
 
@@ -156,12 +158,6 @@ owning documents so a future decision does not rediscover it.
   adapter. Do not write a competing parser. Owner of detail:
   `docs/integrations/mini-notation.md` and
   `docs/development/LIVE_CODING_PLAN.md`.
-- [ ] **R-23 — Coordinate the next server release pin (P2).** Server `main`
-  carries narrow `TextEdit` formatting (ADR-196), A-2/A-5 hardening and CI,
-  and the Kabelsalat `S` fact (ADR-201), none released yet. When a separate
-  server release is authorized, verify the formatter bridge and LSP subprocess
-  diagnostics against the new pin and update integration docs. Exit criteria:
-  pin bump decision plus passing integration tests.
 - [ ] **R-09 — Advanced integrations (Phase 7).** Neovim live context, runtime
   integration and musical-intent analysis. Superseded by R-13/R-14 for the
   live-coding plan; not on the critical path.
@@ -199,6 +195,7 @@ owning documents so a future decision does not rediscover it.
 | R-24 — R-18 writer status reconciliation | 2026-12-28 | [`docs/archive/R-24-2026-12-28.md`](docs/archive/R-24-2026-12-28.md) |
 | R-21 — Atlas pin provenance | 2026-12-28 | [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md) |
 | R-20 — latency baseline | 2026-12-28 | [`docs/archive/R-20-2026-12-28.md`](docs/archive/R-20-2026-12-28.md) |
+| R-23 — coordinated server/parser/formatter pin refresh | 2026-12-28 | [`CHANGELOG.md`](CHANGELOG.md) (`1.9.4` / `0.3.1` / `3.0.2`) |
 
 ## Guiding constraints
 

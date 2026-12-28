@@ -5,7 +5,7 @@
   "description": "Pinned Node backends for strudel-mcp",
   "license": "AGPL-3.0-or-later",
   "dependencies": {
-    "strudel-formatter": "0.2.0",
-    "strudel-lsp-server": "1.8.0"
+    "strudel-formatter": "0.3.1",
+    "strudel-lsp-server": "1.9.4"
   }
 }

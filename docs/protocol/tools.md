@@ -158,9 +158,11 @@ duplication of nested subtrees.
   is explicit in the response.
 - `truncated: true` means `max_nodes` was reached; consumers must not treat the
   tree as complete.
-- Grammar gaps (`&&`, `||`, `??`, `%`, `**`, rest/spread, loops, classes, etc.)
-  are reported in `coverage.unsupported_constructs`; a parse error must not be
-  described as "invalid Strudel" without that context.
+- Grammar gaps (`**`, rest/spread, default imports, loops, classes, etc.) are
+  reported in `coverage.unsupported_constructs`; parser `3.0.2` supports `%`,
+  `&&`, `||`, `??`, compound assignments, optional calls, and Unicode
+  identifiers. A parse error must not be described as "invalid Strudel" without
+  that context.
 - No node is evaluated; no Strudel code is executed.
 
 ## `strudel_parse_mini` and `strudel_pattern_structure`

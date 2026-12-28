@@ -14,4 +14,4 @@ strudel-atlas = { version = "=0.2.0", features = ["embedded-data"] }
 strudel-core = { path = "../strudel-core" }
 tokio = { version = "1", features = ["process", "io-util", "sync", "macros", "rt", "time"] }
 tree-sitter = "=0.25.10"
-tree-sitter-strudel = "=2.2.1"
+tree-sitter-strudel = "=3.0.2"

@@ -14,11 +14,11 @@ this file holds the tier detail, exit criteria and boundaries.
   guides). Evidence: [`../protocol/tools.md`](../protocol/tools.md),
   [`../protocol/prompts.md`](../protocol/prompts.md) and
   [`RUNTIME_A1_PLAN.md`](RUNTIME_A1_PLAN.md) (Phase 2 check).
-- `tree-sitter-strudel 2.2.1` already exposes `mini_*` CST nodes inside strings
+- `tree-sitter-strudel 3.0.2` already exposes `mini_*` CST nodes inside strings
   and templates; `strudel_inspect` returns them under `mini_notation`.
-- `strudel-lsp-server 1.8.0` implements ~20 LSP capabilities; this server
+- `strudel-lsp-server 1.9.4` implements ~20 LSP capabilities; this server
   uses diagnostics, hover and signature help.
-- `strudel-formatter 0.2.0` implements `format`, `formatRange` and `check`;
+- `strudel-formatter 0.3.1` implements `format`, `formatRange` and `check`;
   the Node bridge currently exposes only `format` and `check`.
 - `strdl-nvim` has an opt-in MCP client (`tools/call` lookup/inspect,
   `resources/list`, `resources/read`, `:StrdlMcpDoc`) with a passing 11/11

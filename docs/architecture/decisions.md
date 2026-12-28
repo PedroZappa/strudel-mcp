@@ -253,6 +253,21 @@ publication.
 remains a release gate, not a development blocker. The operator recorded that
 this review is cleared for `v0.2.0` on 2026-12-28 (see D-04).
 
+**Addendum (2026-12-28) — coordinated backend pin refresh.** After the `v0.2.0`
+release, the pins moved to `tree-sitter-strudel = "=3.0.2"`,
+`strudel-lsp-server@1.9.4` and `strudel-formatter@0.3.1` (with a single
+deduplicated `tree-sitter-strudel@3.0.2` in the npm tree), while
+`strudel-atlas =0.2.0` is unchanged. All components remain
+AGPL-3.0-or-later, so D-04, D-07 and D-10 and the recorded `v0.2.0` legal
+clearance are unaffected. Parser `3.0.2` is a major CST release adding an
+`operator` field on `assignment_expression`, `%`, `&&`, `||`, `??`, compound
+assignments, optional calls and Unicode identifiers without new named node
+types; the formatter fixes compound-assignment and optional-chaining
+formatting, and the pinned server regenerates its real corpus to 484 clean
+parses / 0 parser gaps (closing the former `filterHaps`/`register` gaps).
+Historical dated paragraphs above and the `v0.1.0`/`v0.2.0` release records
+are not rewritten.
+
 ## D-11 — Opt-in live editor context bridge
 
 **Context.** AI agents using MCP cannot see the active Strudel buffer, cursor,

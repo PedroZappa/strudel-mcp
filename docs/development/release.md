@@ -13,9 +13,9 @@ recorded in `docs/architecture/decisions.md` as D-09 and D-10.
 - `LICENSE` contains the full AGPL-3.0 text with project attribution.
 - Atlas data, manifest and source catalog are embedded at compile time; the
   released binary does not need a runtime `data/` directory.
-- Node backends are pinned in `package.json`: `strudel-lsp-server@1.8.0`,
-  `strudel-formatter@0.2.0` (both AGPL-3.0-or-later, sharing
-  `tree-sitter-strudel@2.2.1`). `node_modules` is gitignored.
+- Node backends are pinned in `package.json`: `strudel-lsp-server@1.9.4`,
+  `strudel-formatter@0.3.1` (both AGPL-3.0-or-later, sharing
+  `tree-sitter-strudel@3.0.2`). `node_modules` is gitignored.
 - Default backend paths are computed from `CARGO_MANIFEST_DIR`, which works in
   this checkout but needs configuration in an installed layout.
 - The Atlas crate is pinned from crates.io as `strudel-atlas =0.2.0`

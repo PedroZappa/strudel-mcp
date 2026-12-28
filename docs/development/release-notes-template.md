@@ -4,7 +4,7 @@
 
 Second release of the stdio MCP server for Strudel language intelligence.
 Reuses Strudel Atlas (`=0.2.0` pinned from crates.io), tree-sitter-strudel
-2.2.1, strudel-lsp-server 1.8.0 and strudel-formatter 0.2.0, all declaring
+3.0.2, strudel-lsp-server 1.9.4 and strudel-formatter 0.3.1, all declaring
 AGPL-3.0-or-later. Adds Tier 1–3 live-coding intelligence and the opt-in
 Tier 4 A1 muted runtime client on top of `v0.1.0`. The distribution is the
 staged directory `dist/strudel-mcp/`.

@@ -21,7 +21,7 @@ AGPL-3.0-or-later. The full project license text is in `LICENSE`.
 - strudel-core 0.1.0
 - strudel-integrations 0.1.0
 - strudel-mcp 0.1.0
-- tree-sitter-strudel 2.2.1
+- tree-sitter-strudel 3.0.2
 
 ### Apache-2.0 (3)
 
@@ -160,9 +160,9 @@ AGPL-3.0-or-later. The full project license text is in `LICENSE`.
 
 ### AGPL-3.0-or-later
 
-- strudel-formatter 0.2.0
-- strudel-lsp-server 1.8.0
-- tree-sitter-strudel 2.2.1
+- strudel-formatter 0.3.1
+- strudel-lsp-server 1.9.4
+- tree-sitter-strudel 3.0.2
 
 The installed AGPL npm packages ship their own `LICENSE` files. If `node_modules/`
 is bundled in a distribution, preserve those files.
