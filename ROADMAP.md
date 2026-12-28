@@ -86,9 +86,8 @@ Tier 4 A1 phases 0–3 are recorded as verified on 2026-12-27 and all five
 manual wizard cases passed on 2026-12-28. Items R-16 to R-20 below are the
 remaining work.
 
-- [ ] **R-16 (P0): close A1 operator verification.** Status: Blocked on two
-  Medium independent-review findings in `strdl-nvim` (F-A1, F-A2) or explicit
-  operator acceptance.
+- [ ] **R-16 (P0): close A1 operator verification.** Status: Blocked on
+  explicit operator acceptance of the A1 residual risks.
   - Problem: Phase 3 of `RUNTIME_A1_PLAN.md` requires manual wizard verdicts
     recorded by an operator. The plan also records a known limitation: the
     muted browser loads the operator page rather than a minimal entrypoint.
@@ -119,13 +118,18 @@ remaining work.
     `EADDRINUSE`). Full record in
     [`RUNTIME_A1_PLAN.md`](docs/development/RUNTIME_A1_PLAN.md). F-A3 (Rust
     default grant path) and D-12 wording drift are fixed in this repository.
-  - Remaining: fix F-A1/F-A2 in `strdl-nvim` or explicitly accept them, then
-    record residual-risk acceptance in `RUNTIME_A1_THREAT_MODEL.md` with the
-    operator's name and date.
+  - F-A1/F-A2 remediation (operator-authorized 2026-12-28): `strdl-nvim` now
+    uses a second-granularity 10 requests/s cap before `readGrant` and revokes
+    expired grants before renewal (plus listener self-close on
+    `token_expired`), with deterministic specs; `strdl-nvim`
+    `NO_COLOR=1 make verify` green (8/8 Lua specs, 460/460 helper checks).
+  - Remaining: explicit operator residual-risk acceptance in
+    `RUNTIME_A1_THREAT_MODEL.md` with name and date; optional authorized
+    opt-in checks for H-1 (TTS audio) and H-2 (proxy/WebRTC-over-TCP).
   - Exit criteria: verdicts are recorded by the operator (done). The agent
     updates the plan with the verdict references (done). The independent
-    security re-review is recorded (done). F-A1/F-A2 resolved or accepted,
-    and residual-risk acceptance recorded with name and date (outstanding).
+    security re-review is recorded and F-A1/F-A2 fixed (done). Residual-risk
+    acceptance recorded with name and date (outstanding).
 - [ ] **R-17 (P0): decide the `dev` → `main` merge and the next release.**
   Status: In progress — operator decided to merge `dev` into `main` and target
   `v0.2.0` (2026-12-28); no Git mutation is authorized yet.
@@ -174,9 +178,9 @@ remaining work.
     any budget.
 ## Blocked / awaiting operator
 
-- **R-16** — wizard verdicts (5/5) and independent security re-review are
-  recorded; awaits F-A1/F-A2 remediation in `strdl-nvim` or explicit operator
-  acceptance, then residual-risk acceptance with name and date.
+- **R-16** — wizard verdicts (5/5), independent security re-review and
+  F-A1/F-A2 fixes are recorded; awaits explicit operator residual-risk
+  acceptance with name and date.
 
 ## Deferred
 

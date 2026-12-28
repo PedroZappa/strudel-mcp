@@ -173,6 +173,15 @@ stale F-1 bullet). Unverified hypotheses requiring authorized opt-in tests:
 WebRTC-over-TCP egress). Static review only; no JavaScript executed and no
 live Chromium listener contacted.
 
-R-16 remains blocked until F-A1/F-A2 are fixed in `strdl-nvim` or explicitly
-accepted by the operator, and the residual-risk acceptance is recorded with
-name and date.
+**F-A1/F-A2 remediation (2026-12-28, operator-authorized).** In `strdl-nvim`,
+the listener now enforces a single second-granularity 10 requests/s budget
+before `readGrant` (F-A1), and `M.grant()` revokes an expired grant before
+issuing a new one while the listener closes itself after flushing
+`token_expired` (F-A2), with deterministic specs for both. `strdl-nvim`
+`NO_COLOR=1 make verify` is green (8/8 Lua muted-runtime specs, 460/460 helper
+checks, type check and health report). Remaining unverified hypotheses H-1
+(TTS `speechSynthesis.speak`) and H-2 (OS proxy / WebRTC-over-TCP) need
+authorized opt-in checks; F-A4 process-leak edge cases remain Low follow-ups.
+
+R-16 now awaits only the explicit operator acceptance of the residual risks in
+[`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md) with name and date.
