@@ -28,6 +28,8 @@ active body.
   holds the completed Tier 4 B2 static-enrichment record.
 - [`docs/archive/R-15-2026-12-28.md`](docs/archive/R-15-2026-12-28.md)
   holds the completed stale-document reconciliation record.
+- [`docs/archive/R-16-2026-12-28.md`](docs/archive/R-16-2026-12-28.md)
+  holds the completed A1 operator verification and residual-risk record.
 - [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md)
   holds the completed Atlas pin provenance record.
 - [`docs/development/GUIDE_DOCS_HANDOFF.md`](docs/development/GUIDE_DOCS_HANDOFF.md)
@@ -82,58 +84,9 @@ formatter are all exercised by real integration tests.
 Opened 2026-12-28 from a cross-project status review. This section
 supersedes the earlier statement that no items are active on `dev`. Tiers 1
 and 2 are implemented, and Tier 3 (MCP side) is recorded as implemented.
-Tier 4 A1 phases 0–3 are recorded as verified on 2026-12-27 and all five
-manual wizard cases passed on 2026-12-28. Items R-16 to R-20 below are the
-remaining work.
+Tier 4 A1 verification and residual-risk acceptance closed on 2026-12-28
+(R-16). Items R-17 to R-20 below are the remaining work.
 
-- [ ] **R-16 (P0): close A1 operator verification.** Status: Blocked on
-  explicit operator acceptance of the A1 residual risks.
-  - Problem: Phase 3 of `RUNTIME_A1_PLAN.md` requires manual wizard verdicts
-    recorded by an operator. The plan also records a known limitation: the
-    muted browser loads the operator page rather than a minimal entrypoint.
-  - Outcome: operator verdicts from `make mcp-runtime-manual` in `strdl-nvim`
-    (5 cases, tracked as `strdl-nvim` R-139), and an explicit operator
-    acceptance of the residual risks in
-    [`RUNTIME_A1_THREAT_MODEL.md`](docs/development/RUNTIME_A1_THREAT_MODEL.md).
-  - Verdicts recorded 2026-12-28 in
-    `../strdl-nvim/tests/fixtures/mcp-runtime-manual/results/`: **5/5 passed**
-    (R001 `p` 09:15/09:48 after two earlier `f`; R002 `p` 09:52; R003 `p` 10:09
-    after one `f`; R004 `p` 10:11; R005 `p` 10:18), also recorded in
-    `../strdl-nvim/docs/adr/0083-opt-in-muted-runtime-evaluation-endpoint.md`.
-    A later 11:08 `f` on R001 was a timing race in `strdl-nvim`'s
-    `late blocked egress is attributed to the next evaluation` spec; patched at
-    11:09:59 UTC and baseline green again (463/463 and 23/23). `--resume`
-    reports "no case matches" because all five case ids already have `p`
-    records across the accumulated result logs (and the Makefile menu already
-    appends `--run`). The F-1 residual-risk wording in
-    [`RUNTIME_A1_PLAN.md`](docs/development/RUNTIME_A1_PLAN.md) was corrected
-    to state that the REPL compiles `source` as arbitrary JavaScript.
-  - Operator decision (2026-12-28): **independent security re-review first**
-    before residual-risk acceptance; matches the recommendation in
-    `../strdl-nvim` R-139 and ADR-0083. That review completed 2026-12-28:
-    no confirmed token leak, audio bypass or external egress bypass, and no
-    High/Critical issue; two Medium release-blocking findings remain in
-    `strdl-nvim` — F-A1 (millisecond instead of second rate windows, ~1000×
-    cap bypass) and F-A2 (expired grant not rotated; renewal hits
-    `EADDRINUSE`). Full record in
-    [`RUNTIME_A1_PLAN.md`](docs/development/RUNTIME_A1_PLAN.md). F-A3 (Rust
-    default grant path) and D-12 wording drift are fixed in this repository.
-  - F-A1/F-A2 remediation (operator-authorized 2026-12-28): `strdl-nvim` now
-    uses a second-granularity 10 requests/s cap before `readGrant` and revokes
-    expired grants before renewal (plus listener self-close on
-    `token_expired`), with deterministic specs; `strdl-nvim`
-    `NO_COLOR=1 make verify` green (8/8 Lua specs, 460/460 helper checks).
-  - H-1/H-2 mitigation (2026-12-28): `strdl-nvim` stubs
-    `speechSynthesis.speak` in `MUTED_PAGE_INIT` and adds `--no-proxy-server`
-    to the launch allowlist, with deterministic specs; `NO_COLOR=1 make verify`
-    green (461/461 helper checks, 8/8 Lua specs, JS types, Markdown width).
-    Live TTS-audio and active proxy/WebRTC probing remain unverified.
-  - Remaining: explicit operator residual-risk acceptance in
-    `RUNTIME_A1_THREAT_MODEL.md` with name and date.
-  - Exit criteria: verdicts are recorded by the operator (done). The agent
-    updates the plan with the verdict references (done). The independent
-    security re-review is recorded and F-A1/F-A2 fixed (done). Residual-risk
-    acceptance recorded with name and date (outstanding).
 - [ ] **R-17 (P0): decide the `dev` → `main` merge and the next release.**
   Status: In progress — operator decided to merge `dev` into `main` and target
   `v0.2.0` (2026-12-28); no Git mutation is authorized yet.
@@ -144,11 +97,10 @@ remaining work.
   - Preparation done: workspace version bumped to `0.2.0` (`Cargo.toml`,
     `Cargo.lock`); `docs/development/release-notes-template.md` drafted;
     `docs/development/release.md` records the pending next-release gates;
-    `NO_COLOR=1 make verify` green (90 tests, release binary built).
-  - Exit criteria: R-16 independent security re-review and residual-risk
-    acceptance, legal review under D-04/D-10, and the operator's separate
-    explicit approval for each Git command (merge, commit, tag, push). This
-    plan does not run any merge without that approval.
+    `NO_COLOR=1 make verify` green (91 tests, release binary built).
+  - Exit criteria: legal review under D-04/D-10 and the operator's separate
+    explicit approval for each Git command (merge, commit, tag, push). R-16
+    is closed. This plan does not run any merge without that approval.
 - [ ] **R-18 (P1): verify the Tier 3 live context bridge end to end.** Status:
   Proposed.
   - Problem: D-11 chose a bounded snapshot file read from
@@ -180,11 +132,10 @@ remaining work.
   - Exit criteria: the agent defines a harness outside `make check` and
     `make verify`, and records results in `testing.md`. The operator approves
     any budget.
+
 ## Blocked / awaiting operator
 
-- **R-16** — wizard verdicts (5/5), independent security re-review and
-  F-A1/F-A2 fixes are recorded; awaits explicit operator residual-risk
-  acceptance with name and date.
+No items currently blocked in this repository.
 
 ## Deferred
 
@@ -202,9 +153,9 @@ owning documents so a future decision does not rediscover it.
 - [ ] **R-14 — Tier 4 remaining: upstream headless mini adapter (B1) and any
   separate isolated runtime (4A).** B2 static provenance-tagged enrichment is
   done; A4 (runtime stays in `strdl-nvim`) is accepted with the narrow D-12
-  exception for the opt-in muted A1 endpoint, whose phases 0–3 and 5/5 manual
-  wizard cases are verified, with an independent security re-review pending
-  before residual-risk acceptance (R-16). B1 upstream design discussion is
+  exception for the opt-in muted A1 endpoint, whose phases 0–3, 5/5 manual
+  wizard cases, independent re-review, F-A1/F-A2 fixes and operator
+  residual-risk acceptance are complete (R-16). B1 upstream design discussion is
   authorized; any additional runtime endpoint requires a new ADR and threat
   model. Owner of detail: `docs/development/TIER4_DESIGN.md`,
   `docs/development/RUNTIME_A1_PLAN.md`,
@@ -227,6 +178,7 @@ owning documents so a future decision does not rediscover it.
 | R-12 — Tier 2 LSP-backed tools | 2026-12-26 | [`docs/archive/R-12-2026-12-26.md`](docs/archive/R-12-2026-12-26.md) |
 | R-13 — Tier 3 live context bridge | 2026-12-26 | [`docs/archive/R-13-2026-12-26.md`](docs/archive/R-13-2026-12-26.md) |
 | R-15 — stale planning documents | 2026-12-28 | [`docs/archive/R-15-2026-12-28.md`](docs/archive/R-15-2026-12-28.md) |
+| R-16 — A1 operator verification | 2026-12-28 | [`docs/archive/R-16-2026-12-28.md`](docs/archive/R-16-2026-12-28.md) |
 | R-21 — Atlas pin provenance | 2026-12-28 | [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md) |
 
 ## Guiding constraints

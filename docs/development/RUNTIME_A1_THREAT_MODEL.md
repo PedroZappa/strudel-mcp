@@ -183,3 +183,30 @@ ack and closes. Revocation is not reported complete until the ack arrives.
   operator-accepted, no high-severity issue remains; Phase 0 accepted and
   Phase 1 may begin. Non-blocking N-7 (WebRTC/UDP) mitigation and the
   `revoke` control schema were folded into this document.
+
+## Residual-risk acceptance (2026-12-28)
+
+After the independent security re-review and the F-A1/F-A2 and H-1/H-2
+fixes recorded in [`RUNTIME_A1_PLAN.md`](RUNTIME_A1_PLAN.md), the operator
+explicitly accepts the remaining A1 residual risks:
+
+- Same-UID local processes remain out of scope (N-2), with cross-user
+  isolation and listener-side expiry still enforced.
+- The security audits were internal to the two project workflows; an
+  independent read-only re-review found no confirmed token leak, audio
+  bypass or external egress bypass and no High/Critical issue.
+- The muted browser loads the operator page with `--mute-audio`,
+  `autostart: false`, stripped audio globals, `speechSynthesis.speak` stub,
+  CSP and browser-enforced egress denial rather than a dedicated minimal
+  HTML entrypoint. The Strudel REPL compiles the request's `source` as
+  arbitrary JavaScript, so containment rests wholly on muted Chromium
+  isolation, egress denial and process kill.
+- Static URL detection is a coarse prefilter only; security relies on
+  Playwright route/WebSocket abort, CSP, host-resolver rules,
+  `--no-proxy-server` and WebRTC UDP policy. Live TTS-audio and active
+  proxy/WebRTC-over-TCP probing remain unverified.
+- F-A4 Low process-leak edge cases (abandoned Chromium on launch timeout
+  and Lua SIGKILL stop path) remain follow-ups.
+
+**Accepted by:** Zedro (repository commit author identity)
+**Date:** 2026-12-28

@@ -188,5 +188,8 @@ the strict Chromium launch allowlist, with deterministic specs;
 active proxy/WebRTC probing remain unverified; F-A4 process-leak edge cases
 remain Low follow-ups.
 
-R-16 now awaits only the explicit operator acceptance of the residual risks in
-[`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md) with name and date.
+**Residual-risk acceptance (2026-12-28):** the operator explicitly accepted
+the remaining A1 residual risks recorded in
+[`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md) under "Residual-risk
+acceptance" (Zedro, 2026-12-28). R-16 is closed; see
+[`../archive/R-16-2026-12-28.md`](../archive/R-16-2026-12-28.md).
