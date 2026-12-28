@@ -3,6 +3,43 @@
 All notable changes to this project are documented here. The format follows
 Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
+## [0.2.1] - 2026-12-28
+
+- Coordinated backend pin refresh: `tree-sitter-strudel` to `=3.0.2` in
+  `crates/strudel-integrations/Cargo.toml` / `Cargo.lock`, with
+  `GRAMMAR_VERSION = "3.0.2"` in `crates/strudel-integrations/src/tree_sitter.rs`;
+  `strudel-lsp-server` to `1.9.4` and `strudel-formatter` to `0.3.1` in
+  `package.json` / `package-lock.json`, deduplicated onto a single
+  `tree-sitter-strudel@3.0.2` in the npm tree; `THIRD_PARTY_NOTICES.md` and
+  current-state documentation updated to match. `strudel-atlas` stays `=0.2.0`
+  and the private `strudel-mcp-backends` package stays `0.1.0`.
+- `tree-sitter-strudel@3.0.2` is a major CST release with no new named node
+  types: `assignment_expression` exposes an `operator` field,
+  `binary_expression.operator` widens to `%`, `&&`, `||` and `??`, and compound
+  assignments, optional calls/chains and Unicode identifiers parse natively.
+
+### Fixed
+
+- Closed host-expression parser and formatting gaps: `strudel-formatter@0.3.1`
+  emits `assignment_expression.operator` and preserves `?.` tokens rather than
+  corrupting compound assignments and optional chaining; the pinned
+  `strudel-lsp-server@1.9.4` regenerates its real corpus to 484 clean parses /
+  0 parser gaps, closing the former `filterHaps`/`register` gaps alongside the
+  `%`, `??`, `&&`, `||`, `?.` and non-ASCII identifier failures.
+
+### Verification
+
+- `NO_COLOR=1 make check` passed on the refreshed pins: `cargo fmt --check`,
+  `cargo check --workspace --all-targets --locked`,
+  `cargo clippy --workspace --all-targets --locked -- -D warnings`, and
+  `cargo test --workspace --locked` (92 tests, 0 failed, including real
+  npm-backed LSP/formatter integration tests and raw stdio protocol tests).
+- Read-only checks confirmed the Rust and npm manifests, lockfiles,
+  `GRAMMAR_VERSION`, `THIRD_PARTY_NOTICES.md` and current-state docs agree on
+  `3.0.2` / `1.9.4` / `0.3.1`; archive and historical release records are
+  unchanged.
+
+
 ## [0.2.0] - 2026-12-28
 
 ### Added
@@ -53,39 +90,6 @@ Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 - Upgraded `strudel-atlas` to `=0.2.0` from crates.io and adapted to
   `export::entity_json` returning `Result<String, serde_json::Error>`.
   The published `v0.1.0` release remains on `=0.1.0`.
-- Coordinated backend pin refresh: `tree-sitter-strudel` to `=3.0.2` in
-  `crates/strudel-integrations/Cargo.toml` / `Cargo.lock`, with
-  `GRAMMAR_VERSION = "3.0.2"` in `crates/strudel-integrations/src/tree_sitter.rs`;
-  `strudel-lsp-server` to `1.9.4` and `strudel-formatter` to `0.3.1` in
-  `package.json` / `package-lock.json`, deduplicated onto a single
-  `tree-sitter-strudel@3.0.2` in the npm tree; `THIRD_PARTY_NOTICES.md` and
-  current-state documentation updated to match. `strudel-atlas` stays `=0.2.0`
-  and the private `strudel-mcp-backends` package stays `0.1.0`.
-- `tree-sitter-strudel@3.0.2` is a major CST release with no new named node
-  types: `assignment_expression` exposes an `operator` field,
-  `binary_expression.operator` widens to `%`, `&&`, `||` and `??`, and compound
-  assignments, optional calls/chains and Unicode identifiers parse natively.
-
-### Fixed
-
-- Closed host-expression parser and formatting gaps: `strudel-formatter@0.3.1`
-  emits `assignment_expression.operator` and preserves `?.` tokens rather than
-  corrupting compound assignments and optional chaining; the pinned
-  `strudel-lsp-server@1.9.4` regenerates its real corpus to 484 clean parses /
-  0 parser gaps, closing the former `filterHaps`/`register` gaps alongside the
-  `%`, `??`, `&&`, `||`, `?.` and non-ASCII identifier failures.
-
-### Verification
-
-- `NO_COLOR=1 make check` passed on the refreshed pins: `cargo fmt --check`,
-  `cargo check --workspace --all-targets --locked`,
-  `cargo clippy --workspace --all-targets --locked -- -D warnings`, and
-  `cargo test --workspace --locked` (92 tests, 0 failed, including real
-  npm-backed LSP/formatter integration tests and raw stdio protocol tests).
-- Read-only checks confirmed the Rust and npm manifests, lockfiles,
-  `GRAMMAR_VERSION`, `THIRD_PARTY_NOTICES.md` and current-state docs agree on
-  `3.0.2` / `1.9.4` / `0.3.1`; archive and historical release records are
-  unchanged.
 
 ## [0.1.0] - 2026-12-22
 
