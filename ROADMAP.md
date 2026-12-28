@@ -123,9 +123,13 @@ remaining work.
     expired grants before renewal (plus listener self-close on
     `token_expired`), with deterministic specs; `strdl-nvim`
     `NO_COLOR=1 make verify` green (8/8 Lua specs, 460/460 helper checks).
+  - H-1/H-2 mitigation (2026-12-28): `strdl-nvim` stubs
+    `speechSynthesis.speak` in `MUTED_PAGE_INIT` and adds `--no-proxy-server`
+    to the launch allowlist, with deterministic specs; `NO_COLOR=1 make verify`
+    green (461/461 helper checks, 8/8 Lua specs, JS types, Markdown width).
+    Live TTS-audio and active proxy/WebRTC probing remain unverified.
   - Remaining: explicit operator residual-risk acceptance in
-    `RUNTIME_A1_THREAT_MODEL.md` with name and date; optional authorized
-    opt-in checks for H-1 (TTS audio) and H-2 (proxy/WebRTC-over-TCP).
+    `RUNTIME_A1_THREAT_MODEL.md` with name and date.
   - Exit criteria: verdicts are recorded by the operator (done). The agent
     updates the plan with the verdict references (done). The independent
     security re-review is recorded and F-A1/F-A2 fixed (done). Residual-risk

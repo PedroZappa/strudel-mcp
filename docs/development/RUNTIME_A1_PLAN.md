@@ -179,9 +179,14 @@ before `readGrant` (F-A1), and `M.grant()` revokes an expired grant before
 issuing a new one while the listener closes itself after flushing
 `token_expired` (F-A2), with deterministic specs for both. `strdl-nvim`
 `NO_COLOR=1 make verify` is green (8/8 Lua muted-runtime specs, 460/460 helper
-checks, type check and health report). Remaining unverified hypotheses H-1
-(TTS `speechSynthesis.speak`) and H-2 (OS proxy / WebRTC-over-TCP) need
-authorized opt-in checks; F-A4 process-leak edge cases remain Low follow-ups.
+checks, type check and health report). H-1 (TTS `speechSynthesis.speak`) and
+H-2 (OS proxy / WebRTC-over-TCP) were then mitigated by stubbing
+`speechSynthesis.speak` in `MUTED_PAGE_INIT` and adding `--no-proxy-server` to
+the strict Chromium launch allowlist, with deterministic specs;
+`strdl-nvim` `NO_COLOR=1 make verify` remains green (461/461 helper checks,
+8/8 Lua specs, JS types, Markdown width, health report). Live TTS-audio and
+active proxy/WebRTC probing remain unverified; F-A4 process-leak edge cases
+remain Low follow-ups.
 
 R-16 now awaits only the explicit operator acceptance of the residual risks in
 [`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md) with name and date.
