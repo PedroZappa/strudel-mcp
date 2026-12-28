@@ -30,6 +30,8 @@ active body.
   holds the completed stale-document reconciliation record.
 - [`docs/archive/R-16-2026-12-28.md`](docs/archive/R-16-2026-12-28.md)
   holds the completed A1 operator verification and residual-risk record.
+- [`docs/archive/R-17-2026-12-28.md`](docs/archive/R-17-2026-12-28.md)
+  holds the completed `0.2.0` merge and release record.
 - [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md)
   holds the completed Atlas pin provenance record.
 - [`docs/development/GUIDE_DOCS_HANDOFF.md`](docs/development/GUIDE_DOCS_HANDOFF.md)
@@ -71,13 +73,13 @@ active body.
 
 ## Current position
 
-Phases 0–6 and R-10–R-13 are closed. `v0.1.0` is released on GitHub with the
-Linux x64 binary archive; `main` since upgraded to `strudel-atlas =0.2.0` with
-official website guides and completed Tier 1. Development of Tiers 2–4 A1 is
-on branch `dev`. The stdio server exposes fourteen tools, a bounded Atlas
-resource namespace, three opt-in session context resources and nine
-tool-grounded prompts. Atlas, tree-sitter, the pinned LSP and the pinned
-formatter are all exercised by real integration tests.
+Phases 0–6 and R-10–R-17 are closed. `v0.2.0` is released on GitHub with the
+Linux x64 binary archive at `2703b8a`, covering `strudel-atlas =0.2.0`,
+official website guides, Tier 1–3 and Tier 4 A1; `v0.1.0` remains the earlier
+release. The stdio server exposes fourteen tools, a bounded Atlas resource
+namespace, three opt-in session context resources and nine tool-grounded
+prompts. Atlas, tree-sitter, the pinned LSP and the pinned formatter are all
+exercised by real integration tests.
 
 ## Active work
 
@@ -85,23 +87,9 @@ Opened 2026-12-28 from a cross-project status review. This section
 supersedes the earlier statement that no items are active on `dev`. Tiers 1
 and 2 are implemented, and Tier 3 (MCP side) is recorded as implemented.
 Tier 4 A1 verification and residual-risk acceptance closed on 2026-12-28
-(R-16). Items R-17 to R-20 below are the remaining work.
+(R-16), and `v0.2.0` was released (R-17). Items R-18 to R-20 below are the
+remaining work.
 
-- [ ] **R-17 (P0): decide the `dev` → `main` merge and the next release.**
-  Status: In progress — `dev` fast-forward merged into local `main` at
-  `0e023fd` (2026-12-28), D-04/D-10 legal review cleared; tag and push not
-  yet authorized.
-  - Problem: `main` (`00d0d02`) lagged `dev` by 13 commits covering Tier 2,
-    Tier 3 and Tier 4 A1; only `v0.1.0` is tagged and `origin/main` is still
-    at `00d0d02`.
-  - Outcome: an approved merge and a `0.2.0` release.
-  - Preparation done: fast-forward merge approved per command and completed;
-    workspace version `0.2.0` (`Cargo.toml`, `Cargo.lock`), `CHANGELOG.md`
-    versioned entry, `docs/development/release-notes-template.md`,
-    `docs/development/release.md`, D-04/D-10 clearance recorded,
-    `NO_COLOR=1 make verify` green (91 tests, release binary built).
-  - Exit criteria: commit of the final release change, tag `v0.2.0`, push and
-    publication, each with separate explicit operator approval.
 - [ ] **R-18 (P1): verify the Tier 3 live context bridge end to end.** Status:
   Proposed.
   - Problem: D-11 chose a bounded snapshot file read from
@@ -180,6 +168,7 @@ owning documents so a future decision does not rediscover it.
 | R-13 — Tier 3 live context bridge | 2026-12-26 | [`docs/archive/R-13-2026-12-26.md`](docs/archive/R-13-2026-12-26.md) |
 | R-15 — stale planning documents | 2026-12-28 | [`docs/archive/R-15-2026-12-28.md`](docs/archive/R-15-2026-12-28.md) |
 | R-16 — A1 operator verification | 2026-12-28 | [`docs/archive/R-16-2026-12-28.md`](docs/archive/R-16-2026-12-28.md) |
+| R-17 — `dev` → `main` merge and `0.2.0` | 2026-12-28 | [`docs/archive/R-17-2026-12-28.md`](docs/archive/R-17-2026-12-28.md) |
 | R-21 — Atlas pin provenance | 2026-12-28 | [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md) |
 
 ## Guiding constraints

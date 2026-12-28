@@ -140,17 +140,16 @@ Current outstanding items are in [`ROADMAP.md`](../../ROADMAP.md).
 - [x] Decide platform scope for 0.1.0: Linux x64 only; macOS/Windows CI matrix
       deferred (2026-12-22).
 
-## Next release: `0.2.0` (prepared, pending tag/push authorization)
+## `0.2.0` release (published 2026-12-28)
 
-- `dev` was fast-forward merged into local `main` at `0e023fd` on
-  2026-12-28 after separate per-command operator approvals. `origin/main`
-  remains at `00d0d02`; no tag or push has been authorized.
+- `dev` was fast-forward merged into `main` at `0e023fd`, finalized as
+  `2703b8a`, tagged `v0.2.0` and pushed to `origin` with separate per-command
+  operator approvals. See [`../archive/R-17-2026-12-28.md`](../archive/R-17-2026-12-28.md).
 - Gates cleared: R-16 (5/5 manual wizard verdicts, independent security
   re-review, F-A1/F-A2/H-1/H-2 fixes, operator residual-risk acceptance
   recorded as Zedro, 2026-12-28), R-21 (Atlas `0.2.0` crates.io provenance,
-  `../strudel-atlas` A-12), and the D-04/D-10 legal review (operator-recorded
-  clearance 2026-12-28).
-- `CHANGELOG.md` carries the `0.2.0` entry; `make verify` and `make package`
-  refresh the staged Linux x64 distribution under `dist/strudel-mcp/`.
-- Tag `v0.2.0`, commit of the final release change and push each require
-  separate explicit operator approval.
+  `../strudel-atlas` A-12), D-04/D-10 legal review (operator-recorded
+  clearance 2026-12-28), `NO_COLOR=1 make check` and `git diff --cached --check`.
+- Published at
+  https://github.com/PedroZappa/strudel-mcp/releases/tag/v0.2.0 with asset
+  `strudel-mcp-0.2.0.tar.gz` (Linux x64).

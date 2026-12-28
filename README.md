@@ -5,14 +5,13 @@ intelligence: documentation lookup, structural inspection, diagnostics and
 formatting. It reuses Strudel Atlas, tree-sitter-strudel, strudel-lsp-server
 and strudel-formatter rather than duplicating their behavior.
 
-Status: Phases 0–6, R-10 and R-11–R-13 are closed; `v0.1.0` is released from
-`main`. Branch `dev` adds Tier 2 LSP tools, Tier 3 opt-in session context
-resources and Tier 4 A1 opt-in muted pattern events; the stdio server exposes
-14 tools, a bounded Atlas resource namespace, 3 opt-in session context
-resources and 9 tool-grounded prompts. Real npm-backed integration tests cover
-the LSP and formatter. An opt-in OpenCode compatibility wizard is available
-but is not part of the test gate. Outstanding work and operator decisions are
-tracked in [`ROADMAP.md`](ROADMAP.md).
+Status: `v0.2.0` is released from `main` with the Linux x64 archive; Phases 0–6
+and R-10–R-17 are closed. The stdio server exposes 14 tools, a bounded Atlas
+resource namespace, 3 opt-in session context resources and 9 tool-grounded
+prompts, including Tier 2 LSP tools, Tier 3 live context and Tier 4 A1 opt-in
+muted pattern events. Real npm-backed integration tests cover the LSP and
+formatter. An opt-in OpenCode compatibility wizard is available but is not
+part of the test gate. Outstanding work is tracked in [`ROADMAP.md`](ROADMAP.md).
 
 ## Workspace
 
