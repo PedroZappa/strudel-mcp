@@ -129,7 +129,7 @@ mod tests {
         SessionContextProvider,
     };
 
-    use super::FileContextProvider;
+    use super::{FileContextProvider, UnavailableSessionContext};
 
     fn now_ms() -> u64 {
         SystemTime::now()
@@ -219,5 +219,13 @@ mod tests {
             .await
             .expect_err("oversized excerpt fails");
         assert!(error.to_string().contains("exceeds"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn disabled_default_provider_reports_explicit_unavailable_error() {
+        let provider = UnavailableSessionContext::new("context disabled");
+        let error = provider.read().await.expect_err("disabled context fails");
+        assert!(matches!(error, IntegrationError::BackendUnavailable { .. }));
+        assert!(error.to_string().contains("context disabled"), "{error}");
     }
 }

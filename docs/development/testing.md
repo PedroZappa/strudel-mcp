@@ -93,10 +93,37 @@ and importable, print case details before and after launching the client, use
 `[p]ass/[f]ail/[s]kip/[n]ote/[r]elaunch/[q]uit`, and append one JSON verdict
 line per case with version, ISO timestamp, case ID, status, and optional note.
 
+## Performance baseline (R-20)
+
+`scripts/bench.mjs` is an opt-in harness outside `make check`, `make verify`
+and CI. It spawns a fresh release binary per iteration, measures `initialize`
+(startup + `tools/list` discovery + `strudel_lookup`, `strudel_inspect` and
+`strudel_parse_mini` calls over stdio JSON-RPC), and reads `VmHWM` peak RSS
+from `/proc/<pid>/status` on Linux. Run it after `make build-release`:
+
+```sh
+NO_COLOR=1 make build-release
+node scripts/bench.mjs --iterations 20 --json
+```
+
+Baseline recorded 2026-12-28 (20 iterations, `target/release/strudel-mcp`,
+Linux x64, rustc/clippy 1.101):
+
+| Path | p50 | p95 | p99 | min | max | unit |
+|---|---:|---:|---:|---:|---:|---|
+| startup (`initialize`) | 120.68 | 125.07 | 138.58 | 116.37 | 138.58 | ms |
+| discovery (`tools/list`) | 0.64 | 0.77 | 0.87 | 0.56 | 0.87 | ms |
+| `strudel_lookup` | 1.61 | 1.70 | 1.72 | 0.99 | 1.72 | ms |
+| `strudel_inspect` | 0.92 | 1.14 | 1.22 | 0.68 | 1.22 | ms |
+| `strudel_parse_mini` | 0.45 | 0.68 | 0.72 | 0.32 | 0.72 | ms |
+| peak RSS (`VmHWM`) | 14.15 | 14.24 | 14.48 | 13.93 | 14.48 | MiB |
+
+No latency budget is set yet; any budget requires operator approval.
+
 ## Current verification
 
 `make check` (`cargo fmt --all -- --check`, workspace check, Clippy
-`-D warnings`, workspace tests): passed on 2026-12-22 — 50 tests passed, 0
+`-D warnings`, workspace tests): passed on 2026-12-28 — 91 tests passed, 0
 failed, including real npm-backed LSP/formatter integration tests and raw stdio
 protocol tests.
 

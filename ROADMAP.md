@@ -32,6 +32,10 @@ active body.
   holds the completed A1 operator verification and residual-risk record.
 - [`docs/archive/R-17-2026-12-28.md`](docs/archive/R-17-2026-12-28.md)
   holds the completed `0.2.0` merge and release record.
+- [`docs/archive/R-22-2026-12-28.md`](docs/archive/R-22-2026-12-28.md)
+  holds the completed server integration doc reconciliation record.
+- [`docs/archive/R-24-2026-12-28.md`](docs/archive/R-24-2026-12-28.md)
+  holds the completed R-18 writer status reconciliation record.
 - [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md)
   holds the completed Atlas pin provenance record.
 - [`docs/development/GUIDE_DOCS_HANDOFF.md`](docs/development/GUIDE_DOCS_HANDOFF.md)
@@ -91,16 +95,21 @@ Tier 4 A1 verification and residual-risk acceptance closed on 2026-12-28
 remaining work.
 
 - [ ] **R-18 (P1): verify the Tier 3 live context bridge end to end.** Status:
-  Proposed.
+  In progress — agent tests confirmed; operator verdicts outstanding.
   - Problem: D-11 chose a bounded snapshot file read from
-    `STRUDEL_MCP_CONTEXT_FILE`. The MCP side is recorded as implemented on
-    2026-12-26. The `strdl-nvim` writer (ADR-0082, Accepted) was not located in
-    `lua/` during the 2026-12-28 review, which is tracked as `strdl-nvim` R-140.
+    `STRUDEL_MCP_CONTEXT_FILE`. The MCP side is implemented on 2026-12-26, and
+    the `strdl-nvim` writer is present at `../strdl-nvim/lua/strdl/context_writer.lua`
+    (ADR-0082, Accepted) with `../strdl-nvim/docs/MCP_CONTEXT_MANUAL.md`
+    defining the 5-case `make mcp-context-manual` wizard (`strdl-nvim` R-140).
   - Outcome: a verified path from writer to MCP resource, default-off, with
     bounded payloads.
-  - Exit criteria: the agent adds or confirms tests for missing and stale files,
-    oversize payloads and the disabled default. The operator records verdicts
-    from `make mcp-context-manual`.
+  - Agent work done: `context.rs` tests confirm missing, stale, unknown-field
+    and oversize-excerpt rejection; added
+    `disabled_default_provider_reports_explicit_unavailable_error` for the
+    default-off provider. `NO_COLOR=1 make verify` green (92 tests).
+  - Exit criteria: agent tests (done). The operator records verdicts from
+    `make mcp-context-manual` with `STRDL_MCP_CONTEXT_SERVER` set to this
+    repository's release binary.
 - [ ] **R-19 (P1): verify real MCP client compatibility.** Status: Proposed.
   - Problem: `AGENTS.md` §8 requires testing actual client behaviour, not only
     protocol compliance. [`OPENCODE_MANUAL.md`](docs/development/OPENCODE_MANUAL.md)
@@ -118,8 +127,12 @@ remaining work.
     covers the other paths.
   - Outcome: a reproducible baseline for each measured path, recorded before
     any budget is set.
-  - Exit criteria: the agent defines a harness outside `make check` and
-    `make verify`, and records results in `testing.md`. The operator approves
+  - Agent work done: `scripts/bench.mjs` is an opt-in harness outside
+    `make check`/`make verify`/CI; 20-iteration baseline recorded in
+    [`testing.md`](docs/development/testing.md) with p50/p95/p99 and peak RSS
+    (startup p50 120.68 ms, p95 125.07 ms, p99 138.58 ms; tool calls < 2 ms;
+    peak RSS p50 14.15 MiB). No budget set yet.
+  - Exit criteria: harness and baseline recorded (done). The operator approves
     any budget.
 
 ## Blocked / awaiting operator
@@ -136,6 +149,12 @@ owning documents so a future decision does not rediscover it.
   adapter. Do not write a competing parser. Owner of detail:
   `docs/integrations/mini-notation.md` and
   `docs/development/LIVE_CODING_PLAN.md`.
+- [ ] **R-23 — Coordinate the next server release pin (P2).** Server `main`
+  carries narrow `TextEdit` formatting (ADR-196), A-2/A-5 hardening and CI,
+  and the Kabelsalat `S` fact (ADR-201), none released yet. When a separate
+  server release is authorized, verify the formatter bridge and LSP subprocess
+  diagnostics against the new pin and update integration docs. Exit criteria:
+  pin bump decision plus passing integration tests.
 - [ ] **R-09 — Advanced integrations (Phase 7).** Neovim live context, runtime
   integration and musical-intent analysis. Superseded by R-13/R-14 for the
   live-coding plan; not on the critical path.
@@ -169,6 +188,8 @@ owning documents so a future decision does not rediscover it.
 | R-15 — stale planning documents | 2026-12-28 | [`docs/archive/R-15-2026-12-28.md`](docs/archive/R-15-2026-12-28.md) |
 | R-16 — A1 operator verification | 2026-12-28 | [`docs/archive/R-16-2026-12-28.md`](docs/archive/R-16-2026-12-28.md) |
 | R-17 — `dev` → `main` merge and `0.2.0` | 2026-12-28 | [`docs/archive/R-17-2026-12-28.md`](docs/archive/R-17-2026-12-28.md) |
+| R-22 — server integration doc accuracy | 2026-12-28 | [`docs/archive/R-22-2026-12-28.md`](docs/archive/R-22-2026-12-28.md) |
+| R-24 — R-18 writer status reconciliation | 2026-12-28 | [`docs/archive/R-24-2026-12-28.md`](docs/archive/R-24-2026-12-28.md) |
 | R-21 — Atlas pin provenance | 2026-12-28 | [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md) |
 
 ## Guiding constraints

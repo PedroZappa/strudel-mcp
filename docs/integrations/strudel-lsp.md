@@ -36,8 +36,10 @@ sources are unchanged (upstream ADR-192–194).
   symbols, references, inferred types, and `miniNotationArguments`.
 - `src/miniNotation/`: a local, hand-written lexer and recovery AST (details
   below). `@strudel/mini` is a devDependency only, not used at runtime.
-- `src/languageDatabase/`: generated metadata snapshot `generated.ts`,
-  plus curated runtime and Hydra facts. 1,242 named records for Strudel 1.2.6.
+- `src/languageDatabase/`: generated metadata snapshot (`generated.js` in the
+  published 1.8.0 dist; `generated.ts` in the source tree), plus curated
+  runtime and Hydra facts. The pinned published artifact embeds 1,301 named
+  symbol records for Strudel 1.3.0 across 17 sources.
 - `src/features/`: transport-independent providers for diagnostics, hover,
   completion, signature help, navigation, symbols, formatting, semantic
   tokens, folding, inlay hints, and code actions.
@@ -132,14 +134,19 @@ Over LSP, use `textDocument/diagnostic` (pull) or
 
 ## Data artifacts
 
-`src/languageDatabase/generated.ts` embeds a pinned Strudel 1.2.6 snapshot
-(`schemaVersion: 1`, catalog id `strudel-1.2.6:49c5ecf8`) with 1,242 records,
-16 pinned sources, descriptions, examples, signatures, and provenance. It is
-TypeScript, not standalone JSON; a Rust consumer would need a one-time
-build-time extraction or a Node-side emitter. Runtime/Hydra facts are separate
-TS constants. `validation/real-corpus.json` contains aggregate counts only
-(484 examples, 1,646 symbols, 473 mini arguments) and deliberately excludes
-source text.
+`src/languageDatabase/generated.js` in the pinned published
+`strudel-lsp-server@1.8.0` embeds a Strudel 1.3.0 snapshot
+(`schemaVersion: 1`, `id: "strudel-1.3.0"`, `strudelVersion: "1.3.0"`) with
+1,301 symbol records across 17 sources, including descriptions, examples,
+signatures and provenance. It ships as an ES module, not standalone JSON; a
+Rust consumer would need a one-time build-time extraction or a Node-side
+emitter. Runtime/Hydra facts are separate TS/JS constants. The published npm
+tarball does not include `validation/real-corpus.json`; the older 1.2.6
+counts (1,242 records, 16 sources, 484 examples, 1,646 symbols, 473 mini
+arguments) describe an earlier source snapshot, not this pin. Server ADR-198
+describes a newer `strudel-1.3.0:ab7c1e9e` snapshot (1,803 symbols, 2,165
+references, 292 unresolved) on server `main`, which is not yet published in
+1.8.0.
 
 ## Integration options
 
