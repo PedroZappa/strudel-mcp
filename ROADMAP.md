@@ -88,19 +88,20 @@ Tier 4 A1 verification and residual-risk acceptance closed on 2026-12-28
 (R-16). Items R-17 to R-20 below are the remaining work.
 
 - [ ] **R-17 (P0): decide the `dev` → `main` merge and the next release.**
-  Status: In progress — operator decided to merge `dev` into `main` and target
-  `v0.2.0` (2026-12-28); no Git mutation is authorized yet.
-  - Problem: `dev` has 10 commits that `main` lacks, covering Tier 2, Tier 3
-    and the Tier 4 A1 work. `main` (`00d0d02`) is an ancestor of `dev`, so the
-    merge is a fast-forward; only `v0.1.0` is tagged.
+  Status: In progress — `dev` fast-forward merged into local `main` at
+  `0e023fd` (2026-12-28), D-04/D-10 legal review cleared; tag and push not
+  yet authorized.
+  - Problem: `main` (`00d0d02`) lagged `dev` by 13 commits covering Tier 2,
+    Tier 3 and Tier 4 A1; only `v0.1.0` is tagged and `origin/main` is still
+    at `00d0d02`.
   - Outcome: an approved merge and a `0.2.0` release.
-  - Preparation done: workspace version bumped to `0.2.0` (`Cargo.toml`,
-    `Cargo.lock`); `docs/development/release-notes-template.md` drafted;
-    `docs/development/release.md` records the pending next-release gates;
+  - Preparation done: fast-forward merge approved per command and completed;
+    workspace version `0.2.0` (`Cargo.toml`, `Cargo.lock`), `CHANGELOG.md`
+    versioned entry, `docs/development/release-notes-template.md`,
+    `docs/development/release.md`, D-04/D-10 clearance recorded,
     `NO_COLOR=1 make verify` green (91 tests, release binary built).
-  - Exit criteria: legal review under D-04/D-10 and the operator's separate
-    explicit approval for each Git command (merge, commit, tag, push). R-16
-    is closed. This plan does not run any merge without that approval.
+  - Exit criteria: commit of the final release change, tag `v0.2.0`, push and
+    publication, each with separate explicit operator approval.
 - [ ] **R-18 (P1): verify the Tier 3 live context bridge end to end.** Status:
   Proposed.
   - Problem: D-11 chose a bounded snapshot file read from

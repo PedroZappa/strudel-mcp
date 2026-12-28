@@ -107,6 +107,13 @@ explored but does not unblock local work.
 dependency graph: every AGPL component now declares AGPL-3.0-or-later, matching
 this project's license.
 
+**Legal clearance (operator, 2026-12-28).** The operator recorded that the
+D-04/D-10 legal review of combined-work scope, AGPL §13 applicability and the
+public-repository source offer is cleared for `v0.2.0` publication, after
+reviewing the engineering evidence checklist (`LICENSE`,
+`THIRD_PARTY_NOTICES.md`, pinned manifests, crate `repository` metadata and
+binary source-offer log).
+
 **Consequences.** Structural inspection can be implemented now. AGPL questions
 remain for release, especially for the linked parser and any embedded generated
 snapshots. Option 3 was rejected because it materially weakens inspection.
@@ -243,7 +250,8 @@ attribution, and record that a legal review is still required before
 publication.
 
 **Consequences.** No source archive is needed for the first release. Legal review
-remains a release gate, not a development blocker.
+remains a release gate, not a development blocker. The operator recorded that
+this review is cleared for `v0.2.0` on 2026-12-28 (see D-04).
 
 ## D-11 — Opt-in live editor context bridge
 

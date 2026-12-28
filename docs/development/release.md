@@ -140,16 +140,17 @@ Current outstanding items are in [`ROADMAP.md`](../../ROADMAP.md).
 - [x] Decide platform scope for 0.1.0: Linux x64 only; macOS/Windows CI matrix
       deferred (2026-12-22).
 
-## Next release from `dev` (pending operator decision)
+## Next release: `0.2.0` (prepared, pending tag/push authorization)
 
-- `main` (`00d0d02`) is an ancestor of `dev` (`56d2913`, plus the uncommitted
-  R-15 working tree); `dev` has 10 commits covering Tier 2, Tier 3 and Tier 4
-  A1, and already carries `strudel-atlas =0.2.0`. No merge is authorized yet
-  (ROADMAP R-17).
-- Required before tagging: independent security re-review and operator
-  residual-risk acceptance for A1 (R-16), legal review under D-04/D-10, final
-  `CHANGELOG.md` entry and release notes confirmation, `make verify` and
-  `git diff --cached --check`. The Atlas `0.2.0` crates.io provenance is
-  resolved (R-21, `../strudel-atlas` A-12; published 2026-12-26T11:01:52Z).
-- Every Git command that modifies repository state requires separate explicit
-  approval.
+- `dev` was fast-forward merged into local `main` at `0e023fd` on
+  2026-12-28 after separate per-command operator approvals. `origin/main`
+  remains at `00d0d02`; no tag or push has been authorized.
+- Gates cleared: R-16 (5/5 manual wizard verdicts, independent security
+  re-review, F-A1/F-A2/H-1/H-2 fixes, operator residual-risk acceptance
+  recorded as Zedro, 2026-12-28), R-21 (Atlas `0.2.0` crates.io provenance,
+  `../strudel-atlas` A-12), and the D-04/D-10 legal review (operator-recorded
+  clearance 2026-12-28).
+- `CHANGELOG.md` carries the `0.2.0` entry; `make verify` and `make package`
+  refresh the staged Linux x64 distribution under `dist/strudel-mcp/`.
+- Tag `v0.2.0`, commit of the final release change and push each require
+  separate explicit operator approval.
