@@ -81,11 +81,10 @@ async fn main() -> Result<()> {
 
     let runtime: Arc<dyn PatternRuntime> = match &config.runtime_endpoint {
         Some(endpoint) => {
-            let grant_file = config.runtime_grant_file.clone().or_else(|| {
-                std::env::var("XDG_RUNTIME_DIR")
-                    .ok()
-                    .map(|dir| std::path::PathBuf::from(dir).join("strdl-mcp-runtime/grant.json"))
-            });
+            let grant_file = config
+                .runtime_grant_file
+                .clone()
+                .or_else(|| default_grant_file(std::env::var("XDG_RUNTIME_DIR").ok()));
             match grant_file {
                 Some(path) => match LoopbackPatternRuntime::new(endpoint.clone(), path) {
                     Ok(adapter) => Arc::new(adapter),
@@ -120,4 +119,26 @@ async fn main() -> Result<()> {
         .context("start MCP stdio service")?;
     service.waiting().await.context("MCP service stopped")?;
     Ok(())
+}
+
+/// Default grant path matching `strdl-nvim`'s `vim.fn.stdpath('run')` on Linux.
+fn default_grant_file(xdg_runtime_dir: Option<String>) -> Option<std::path::PathBuf> {
+    xdg_runtime_dir
+        .map(|dir| std::path::PathBuf::from(dir).join("nvim/strdl-mcp-runtime/grant.json"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::default_grant_file;
+
+    #[test]
+    fn default_grant_path_matches_strdl_nvim_stdpath_run() {
+        assert_eq!(
+            default_grant_file(Some("/run/user/1000".to_owned())),
+            Some(std::path::PathBuf::from(
+                "/run/user/1000/nvim/strdl-mcp-runtime/grant.json"
+            ))
+        );
+        assert_eq!(default_grant_file(None), None);
+    }
 }

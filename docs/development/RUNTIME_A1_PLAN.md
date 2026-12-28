@@ -146,3 +146,33 @@ re-review before accepting the residual risks in
 [`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md) (matching
 `../strdl-nvim` R-139 / ADR-0083); the acceptance with name and date is still
 unrecorded.
+
+## Independent security re-review (2026-12-28)
+
+A fresh read-only `security-auditor` pass over both repositories confirmed
+**no token leak, no audio bypass and no external egress bypass**, and verified
+the prior F-1 wording, F-2 evaluation-integrity and F-3 listener-framing fixes.
+No High/Critical issue remains. Two **Medium** findings are release-blocking
+for A1 acceptance until fixed or explicitly accepted by the operator:
+
+- **F-A1 (`strdl-nvim`):** listener rate windows compare `Date.now()`
+  (milliseconds) against `10` and `20` caps, yielding 10,000/s post-auth and
+  20,000/s pre-auth instead of 10/s and 20/s. Unauthenticated requests hit
+  synchronous `readGrant` before token checks. Cross-user loopback DoS on A1.
+- **F-A2 (`strdl-nvim`):** an expired grant is not revoked or rotated;
+  `:StrdlGrantMcpEval` after TTL hits `EADDRINUSE` on the stale listener,
+  fails the new grant and clears its grant file.
+
+Lower-severity findings: **F-A3** (Rust default grant path omitted the `nvim`
+component — fixed in `crates/strudel-mcp/src/main.rs` to match
+`vim.fn.stdpath('run')` and covered by a unit test), **F-A4** (abandoned
+Chromium on launch timeout and Lua SIGKILL stop path), **F-A5** (documentation
+drift resolved in this repository's D-12; `strdl-nvim` ADR-0083 still has a
+stale F-1 bullet). Unverified hypotheses requiring authorized opt-in tests:
+**H-1** (`speechSynthesis.speak` TTS audio path) and **H-2** (OS proxy /
+WebRTC-over-TCP egress). Static review only; no JavaScript executed and no
+live Chromium listener contacted.
+
+R-16 remains blocked until F-A1/F-A2 are fixed in `strdl-nvim` or explicitly
+accepted by the operator, and the residual-risk acceptance is recorded with
+name and date.

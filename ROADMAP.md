@@ -86,8 +86,9 @@ Tier 4 A1 phases 0–3 are recorded as verified on 2026-12-27 and all five
 manual wizard cases passed on 2026-12-28. Items R-16 to R-20 below are the
 remaining work.
 
-- [ ] **R-16 (P0): close A1 operator verification.** Status: Blocked on an
-  independent security re-review (operator decision 2026-12-28).
+- [ ] **R-16 (P0): close A1 operator verification.** Status: Blocked on two
+  Medium independent-review findings in `strdl-nvim` (F-A1, F-A2) or explicit
+  operator acceptance.
   - Problem: Phase 3 of `RUNTIME_A1_PLAN.md` requires manual wizard verdicts
     recorded by an operator. The plan also records a known limitation: the
     muted browser loads the operator page rather than a minimal entrypoint.
@@ -110,12 +111,21 @@ remaining work.
     to state that the REPL compiles `source` as arbitrary JavaScript.
   - Operator decision (2026-12-28): **independent security re-review first**
     before residual-risk acceptance; matches the recommendation in
-    `../strdl-nvim` R-139 and ADR-0083. Remaining: complete that review, then
-    record explicit residual-risk acceptance in `RUNTIME_A1_THREAT_MODEL.md`
-    with the operator's name and date.
+    `../strdl-nvim` R-139 and ADR-0083. That review completed 2026-12-28:
+    no confirmed token leak, audio bypass or external egress bypass, and no
+    High/Critical issue; two Medium release-blocking findings remain in
+    `strdl-nvim` — F-A1 (millisecond instead of second rate windows, ~1000×
+    cap bypass) and F-A2 (expired grant not rotated; renewal hits
+    `EADDRINUSE`). Full record in
+    [`RUNTIME_A1_PLAN.md`](docs/development/RUNTIME_A1_PLAN.md). F-A3 (Rust
+    default grant path) and D-12 wording drift are fixed in this repository.
+  - Remaining: fix F-A1/F-A2 in `strdl-nvim` or explicitly accept them, then
+    record residual-risk acceptance in `RUNTIME_A1_THREAT_MODEL.md` with the
+    operator's name and date.
   - Exit criteria: verdicts are recorded by the operator (done). The agent
-    updates the plan with the verdict references (done). The residual-risk
-    acceptance is recorded with the operator's name and date (outstanding).
+    updates the plan with the verdict references (done). The independent
+    security re-review is recorded (done). F-A1/F-A2 resolved or accepted,
+    and residual-risk acceptance recorded with name and date (outstanding).
 - [ ] **R-17 (P0): decide the `dev` → `main` merge and the next release.**
   Status: In progress — operator decided to merge `dev` into `main` and target
   `v0.2.0` (2026-12-28); no Git mutation is authorized yet.
@@ -164,8 +174,9 @@ remaining work.
     any budget.
 ## Blocked / awaiting operator
 
-- **R-16** — wizard verdicts are recorded (5/5); awaits an independent security
-  re-review, then explicit operator acceptance of the A1 residual risks.
+- **R-16** — wizard verdicts (5/5) and independent security re-review are
+  recorded; awaits F-A1/F-A2 remediation in `strdl-nvim` or explicit operator
+  acceptance, then residual-risk acceptance with name and date.
 
 ## Deferred
 

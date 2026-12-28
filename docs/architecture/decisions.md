@@ -332,7 +332,10 @@ MCP, and the operator's live-coding REPL is never shared.
   `source`, `max_events`, `max_ms` and a valid grant token; returning bounded
   event summaries, cycle duration, `truncated`, `runtime_version`,
   `evaluated: true`, `audible: false`. No general `eval` API and no audio
-  start. Prefilter rejection is an explicit `evaluated: false` error;
+  start; note that the Strudel REPL compiles the request's `source` as
+  arbitrary JavaScript, so containment rests wholly on muted Chromium
+  isolation, browser-level egress denial and process kill (F-1 in
+  `strdl-nvim` ADR-0083). Prefilter rejection is an explicit `evaluated: false` error;
   browser-blocked egress reports `network_samples_blocked: true` with bounded
   partial events and `truncated: true`.
 - **Listener hardening (N-1):** raw TCP NDJSON bound to `127.0.0.1:<port>`
