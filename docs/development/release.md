@@ -146,10 +146,10 @@ Current outstanding items are in [`ROADMAP.md`](../../ROADMAP.md).
   R-15 working tree); `dev` has 10 commits covering Tier 2, Tier 3 and Tier 4
   A1, and already carries `strudel-atlas =0.2.0`. No merge is authorized yet
   (ROADMAP R-17).
-- Required before tagging: operator verdicts and residual-risk acceptance for
-  A1 (R-16), resolution of the Atlas `0.2.0` pin provenance (R-21), legal
-  review under D-04/D-10, a version/tag decision (workspace version is still
-  `0.1.0`), updated `CHANGELOG.md` and `docs/development/release-notes-template.md`,
-  `make verify` and `git diff --cached --check`.
+- Required before tagging: independent security re-review and operator
+  residual-risk acceptance for A1 (R-16), legal review under D-04/D-10, final
+  `CHANGELOG.md` entry and release notes confirmation, `make verify` and
+  `git diff --cached --check`. The Atlas `0.2.0` crates.io provenance is
+  resolved (R-21, `../strudel-atlas` A-12; published 2026-12-26T11:01:52Z).
 - Every Git command that modifies repository state requires separate explicit
   approval.

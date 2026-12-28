@@ -28,6 +28,8 @@ active body.
   holds the completed Tier 4 B2 static-enrichment record.
 - [`docs/archive/R-15-2026-12-28.md`](docs/archive/R-15-2026-12-28.md)
   holds the completed stale-document reconciliation record.
+- [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md)
+  holds the completed Atlas pin provenance record.
 - [`docs/development/GUIDE_DOCS_HANDOFF.md`](docs/development/GUIDE_DOCS_HANDOFF.md)
   owns the Phase 2 Atlas guide-docs integration tasks and exit criteria.
 - [`../PLAN_GUIDE_DOCS.md`](../PLAN_GUIDE_DOCS.md) owns the cross-project guide
@@ -81,7 +83,7 @@ Opened 2026-12-28 from a cross-project status review. This section
 supersedes the earlier statement that no items are active on `dev`. Tiers 1
 and 2 are implemented, and Tier 3 (MCP side) is recorded as implemented.
 Tier 4 A1 phases 0–3 are recorded as verified on 2026-12-27 and all five
-manual wizard cases passed on 2026-12-28. Items R-16 to R-21 below are the
+manual wizard cases passed on 2026-12-28. Items R-16 to R-20 below are the
 remaining work.
 
 - [ ] **R-16 (P0): close A1 operator verification.** Status: Blocked on an
@@ -125,8 +127,8 @@ remaining work.
     `Cargo.lock`); `docs/development/release-notes-template.md` drafted;
     `docs/development/release.md` records the pending next-release gates;
     `NO_COLOR=1 make verify` green (90 tests, release binary built).
-  - Exit criteria: R-16 verdicts and residual-risk acceptance, R-21 provenance
-    resolution, legal review under D-04/D-10, and the operator's separate
+  - Exit criteria: R-16 independent security re-review and residual-risk
+    acceptance, legal review under D-04/D-10, and the operator's separate
     explicit approval for each Git command (merge, commit, tag, push). This
     plan does not run any merge without that approval.
 - [ ] **R-18 (P1): verify the Tier 3 live context bridge end to end.** Status:
@@ -160,21 +162,10 @@ remaining work.
   - Exit criteria: the agent defines a harness outside `make check` and
     `make verify`, and records results in `testing.md`. The operator approves
     any budget.
-- [ ] **R-21 (P1): correct the Atlas pin provenance.** Status: Blocked on
-  `strudel-atlas` A-12.
-  - Problem: `Cargo.lock` resolves `strudel-atlas 0.2.0` from crates.io, while
-    the Atlas roadmap says `0.2.0` is unpublished and the guide-docs plan
-    mentions a local path override.
-  - Outcome: one recorded provenance for the pin, and matching wording in
-    [`release.md`](docs/development/release.md).
-  - Exit criteria: the agent updates the release and plan wording after A-12
-    is resolved.
-
 ## Blocked / awaiting operator
 
 - **R-16** — wizard verdicts are recorded (5/5); awaits an independent security
   re-review, then explicit operator acceptance of the A1 residual risks.
-- **R-21** — awaits `strudel-atlas` A-12 to resolve the `0.2.0` pin provenance.
 
 ## Deferred
 
@@ -217,6 +208,7 @@ owning documents so a future decision does not rediscover it.
 | R-12 — Tier 2 LSP-backed tools | 2026-12-26 | [`docs/archive/R-12-2026-12-26.md`](docs/archive/R-12-2026-12-26.md) |
 | R-13 — Tier 3 live context bridge | 2026-12-26 | [`docs/archive/R-13-2026-12-26.md`](docs/archive/R-13-2026-12-26.md) |
 | R-15 — stale planning documents | 2026-12-28 | [`docs/archive/R-15-2026-12-28.md`](docs/archive/R-15-2026-12-28.md) |
+| R-21 — Atlas pin provenance | 2026-12-28 | [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md) |
 
 ## Guiding constraints
 
