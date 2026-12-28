@@ -1,8 +1,10 @@
 # Architecture and ecosystem investigation (Phase 0)
 
-Status: Phases 0–5 are complete and verified. This document owns architecture
-detail; the living index of outstanding work is [`ROADMAP.md`](../../ROADMAP.md),
-with closed phase records in [`docs/archive/`](../archive/).
+Status: Phase 0 investigation record; Phases 0–6 are closed and `v0.1.0` is
+released from `main`, with Tier 2–4 A1 work on branch `dev`. This document
+owns architecture detail; the living index of outstanding work is
+[`ROADMAP.md`](../../ROADMAP.md), with closed phase records in
+[`docs/archive/`](../archive/).
 
 ## 1. Repository starting point
 
@@ -213,8 +215,12 @@ Exit criteria for milestone 1 (Phase 2, met):
 
 Phases 3–5 added `strudel_validate`, `strudel_diagnostics` and `strudel_explain`
 via the LSP adapter, `strudel_format` via the Node formatter bridge, bounded
-Atlas resources, and six tool-grounded prompts. `strudel_parse_mini` with
-token/AST output still waits for an upstream headless adapter.
+Atlas resources, and six tool-grounded prompts. Later tiers on `dev` brought
+the server to 14 tools, 9 prompts (see [`../protocol/tools.md`](../protocol/tools.md)
+and [`../protocol/prompts.md`](../protocol/prompts.md)). Syntax-only
+`strudel_parse_mini` and `strudel_pattern_structure` are implemented from the
+tree-sitter mini CST; semantic mini AST/token output still waits for an upstream
+headless adapter (ROADMAP R-07).
 
 ## 8. Testing strategy
 
@@ -237,9 +243,9 @@ tests weakened to pass.
 | 6 — distribution | Release builds, cross-platform checks, config docs, changelog | D-04 legal review, D-09 resolved (Atlas `=0.1.0` pinned), version/tag decision |
 | 7 — advanced | Neovim context bridge, runtime integration, mini AST | Upstream headless adapter; not on critical path |
 
-Phases 0–5 are archived under `docs/archive/` and reduced to a one-line index
-in [`ROADMAP.md`](../../ROADMAP.md); Phase 6 is the remaining release
-milestone.
+Phases 0–6 are archived under `docs/archive/` and reduced to a one-line index
+in [`ROADMAP.md`](../../ROADMAP.md); `v0.1.0` is the published release from
+`main`, and active Tier 2–4 work is tracked in `ROADMAP.md`.
 
 ## 10. Decision summary and remaining owner actions
 
@@ -259,6 +265,9 @@ milestone.
 - **D-05 / D-06 — working assumptions:** disable `chrono`; keep Node out of
   milestone 1. Object if either should change.
 
-Phases 0–5 and the Phase 6 Atlas pin are complete and verified. Phase 6 remains
-blocked on the AGPL legal review (D-04/D-10) and the version/release decision;
-no release has been published.
+Phases 0–6 and the Phase 6 Atlas pin are complete; `v0.1.0` is published on
+GitHub with the Linux x64 binary archive (see
+[`../archive/PHASE-6-2026-12-26.md`](../archive/PHASE-6-2026-12-26.md)).
+Current outstanding decisions, including the `dev` → `main` merge, the next
+release version and A1 operator verdicts, are in
+[`ROADMAP.md`](../../ROADMAP.md) (R-16, R-17).

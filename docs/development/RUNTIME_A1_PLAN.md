@@ -120,7 +120,10 @@ Tasks:
   clear errors and `0700` dir enforcement. Known limitation: the muted browser
   loads the operator page (with `--mute-audio`, `autostart: false`, CSP and
   post-boot removal of audio globals) rather than a dedicated minimal HTML
-  entrypoint; the REPL accepts mini-notation source, not arbitrary JS.
+  entrypoint. **The Strudel REPL compiles the request's `source` as arbitrary
+  JavaScript**, so containment rests wholly on muted Chromium flag/env
+  isolation, browser-level egress denial and process kill — not on a
+  mini-notation-only input grammar (F-1 in `strdl-nvim` ADR-0083).
 - Extend the opt-in manual wizard with consent → muted evaluation →
   revocation cases: **done** in `strdl-nvim` `scripts/mcp-runtime-manual.mjs`
   (`make mcp-runtime-manual`, 5 escalating cases, `docs/MCP_RUNTIME_MANUAL.md`,
@@ -130,7 +133,16 @@ Tasks:
   repository (`Cargo.toml`/`package.json` unchanged); Playwright bundled
   Chromium is installed locally for opt-in verification only, not bundled in
   any distribution. `THIRD_PARTY_NOTICES.md` and `licenses/INDEX.md` need no
-  new entries. Human wizard verdicts remain an operator action.
+  new entries. Human wizard verdicts: **5/5 passed on 2026-12-28** in
+  `../strdl-nvim/tests/fixtures/mcp-runtime-manual/results/` (R001–R005), with
+  a later R001 failure traced to a timing race in the `strdl-nvim` spec and
+  resolved by a spec patch the same day; the F-1 residual-risk wording in
+  this plan was corrected to match `strdl-nvim` ADR-0083.
 
-Exit criteria: audit findings resolved; manual wizard verdicts recorded by
-an operator; licensing/notice review complete.
+Exit criteria: audit findings resolved (including F-1 wording); manual wizard
+verdicts recorded by an operator (5/5); licensing/notice review complete;
+**outstanding:** operator chose 2026-12-28 to require an independent security
+re-review before accepting the residual risks in
+[`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md) (matching
+`../strdl-nvim` R-139 / ADR-0083); the acceptance with name and date is still
+unrecorded.

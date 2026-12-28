@@ -37,9 +37,11 @@ Authoritative constraints from the ecosystem:
   Chromium, `strdl/1` JSON-lines envelopes, explicit audio consent, ADR-0008,
   ADR-0012, ADR-0071 rejecting CDP listeners and sandbox-weakening flags).
   That is the only existing authoritative Strudel evaluator in this ecosystem.
-- `strudel-mcp` currently exposes 13 static-analysis tools, 12 Atlas domains +
-  `guides`, 3 opt-in session context resources and 9 prompts. Its
-  `MiniNotationParser` trait slot in `strudel-core` remains reserved.
+- `strudel-mcp` currently exposes 14 tools (13 static-analysis tools plus the
+  opt-in `strudel_pattern_events` runtime client), 12 Atlas domains + `guides`,
+  3 opt-in session context resources and 9 prompts; see
+  [`../protocol/tools.md`](../protocol/tools.md). Its `MiniNotationParser` trait
+  slot in `strudel-core` remains reserved.
 
 ## Two separable subproblems
 

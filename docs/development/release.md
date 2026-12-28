@@ -115,7 +115,11 @@ Before any push: `git add -A`, `make check`, `git diff --cached --check`, then
   authorized until the legal review clears the release and the operator approves
   each Git command explicitly.
 
-## Implementation checklist
+## Implementation checklist (0.1.0, historical)
+
+The `v0.1.0` release was published on 2026-12-26; see
+[`../archive/PHASE-6-2026-12-26.md`](../archive/PHASE-6-2026-12-26.md).
+Current outstanding items are in [`ROADMAP.md`](../../ROADMAP.md).
 
 - [x] Add runtime configuration for the LSP command, Node runtime, formatter
       bridge, limits and optional Atlas data root via `STRUDEL_MCP_*` variables.
@@ -135,3 +139,17 @@ Before any push: `git add -A`, `make check`, `git diff --cached --check`, then
       the staged directory with explicit per-command approval.
 - [x] Decide platform scope for 0.1.0: Linux x64 only; macOS/Windows CI matrix
       deferred (2026-12-22).
+
+## Next release from `dev` (pending operator decision)
+
+- `main` (`00d0d02`) is an ancestor of `dev` (`56d2913`, plus the uncommitted
+  R-15 working tree); `dev` has 10 commits covering Tier 2, Tier 3 and Tier 4
+  A1, and already carries `strudel-atlas =0.2.0`. No merge is authorized yet
+  (ROADMAP R-17).
+- Required before tagging: operator verdicts and residual-risk acceptance for
+  A1 (R-16), resolution of the Atlas `0.2.0` pin provenance (R-21), legal
+  review under D-04/D-10, a version/tag decision (workspace version is still
+  `0.1.0`), updated `CHANGELOG.md` and `docs/development/release-notes-template.md`,
+  `make verify` and `git diff --cached --check`.
+- Every Git command that modifies repository state requires separate explicit
+  approval.

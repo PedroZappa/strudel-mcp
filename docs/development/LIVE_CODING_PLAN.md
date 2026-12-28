@@ -7,8 +7,13 @@ this file holds the tier detail, exit criteria and boundaries.
 
 ## Current evidence
 
-- MCP: 6 tools, 12 bounded Atlas domains + `guides` + `strudel://atlas/entities/{id}`,
-  6 tool-grounded prompts, `strudel-atlas =0.2.0` (979 entities, 327 guides).
+- MCP (branch `dev`, 2026-12-28): 14 tools, 12 bounded Atlas domains +
+  `guides` + `strudel://atlas/entities/{id}`, 3 opt-in session context
+  resources (`strudel://session/{buffer,selection,diagnostics}`) and 9
+  tool-grounded prompts, with `strudel-atlas =0.2.0` (979 entities, 327
+  guides). Evidence: [`../protocol/tools.md`](../protocol/tools.md),
+  [`../protocol/prompts.md`](../protocol/prompts.md) and
+  [`RUNTIME_A1_PLAN.md`](RUNTIME_A1_PLAN.md) (Phase 2 check).
 - `tree-sitter-strudel 2.2.1` already exposes `mini_*` CST nodes inside strings
   and templates; `strudel_inspect` returns them under `mini_notation`.
 - `strudel-lsp-server 1.8.0` implements ~20 LSP capabilities; this server
@@ -24,9 +29,11 @@ this file holds the tier detail, exit criteria and boundaries.
 
 1. Reuse Atlas, tree-sitter, LSP and formatter; no second parser, semantic
    engine, documentation database or formatter implementation.
-2. No arbitrary execution of user Strudel/JavaScript; parsing and static
-   inspection only. Runtime evaluation requires a separate isolated subsystem
-   and explicit operator approval.
+2. No arbitrary execution of user Strudel/JavaScript in the MCP process;
+   static tools remain inspection-only. The sole runtime path is the opt-in,
+   muted, isolated helper endpoint accepted in D-12 and bounded by
+   [`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md); no other
+   runtime evaluation is authorized.
 3. No runtime network requests; stdout is JSON-RPC only, logs go to stderr.
 4. Explicit error responses and bounded payloads; never turn a failure into a
    successful empty result.
@@ -106,13 +113,19 @@ resources such as `strudel://session/buffer` and
 
 ## Tier 4 — Isolated runtime and semantic mini analysis (R-14)
 
-**Status:** design proposed on 2026-12-26, awaiting operator approval; see
-[`TIER4_DESIGN.md`](TIER4_DESIGN.md). No runtime code is authorized.
+**Status:** D-12 accepted by the operator on 2026-12-26 for A1 (muted,
+isolated helper endpoint); B2 static provenance-tagged enrichment and A4
+(runtime stays in `strdl-nvim`) are done; A1 phases 0–3 are implemented and
+verified on 2026-12-27. Operator wizard verdicts and residual-risk acceptance
+remain outstanding (ROADMAP R-16); see [`TIER4_DESIGN.md`](TIER4_DESIGN.md),
+[`RUNTIME_A1_PLAN.md`](RUNTIME_A1_PLAN.md) and
+[`../architecture/decisions.md`](../architecture/decisions.md) (D-12). The
+upstream headless mini adapter (B1) remains deferred in ROADMAP R-14.
 
-Exploratory and gated: runtime evaluation or real-time timing analysis must
-live in a separate isolated subsystem with explicit security requirements;
-semantic mini-notation AST/timing needs a documented upstream headless adapter
-rather than a reimplementation. Not on the critical path.
+Runtime evaluation stays in a separate isolated subsystem with explicit
+security requirements; semantic mini-notation AST/timing still needs a
+documented upstream headless adapter rather than a reimplementation. Not on
+the critical path.
 
 ## Verification policy
 

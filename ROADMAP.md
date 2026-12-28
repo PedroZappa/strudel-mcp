@@ -26,6 +26,8 @@ active body.
   owns the phased A1 muted runtime implementation plan.
 - [`docs/archive/R-14-B2-2026-12-26.md`](docs/archive/R-14-B2-2026-12-26.md)
   holds the completed Tier 4 B2 static-enrichment record.
+- [`docs/archive/R-15-2026-12-28.md`](docs/archive/R-15-2026-12-28.md)
+  holds the completed stale-document reconciliation record.
 - [`docs/development/GUIDE_DOCS_HANDOFF.md`](docs/development/GUIDE_DOCS_HANDOFF.md)
   owns the Phase 2 Atlas guide-docs integration tasks and exit criteria.
 - [`../PLAN_GUIDE_DOCS.md`](../PLAN_GUIDE_DOCS.md) owns the cross-project guide
@@ -67,20 +69,112 @@ active body.
 
 Phases 0–6 and R-10–R-13 are closed. `v0.1.0` is released on GitHub with the
 Linux x64 binary archive; `main` since upgraded to `strudel-atlas =0.2.0` with
-official website guides and completed Tier 1. Development of Tiers 2–3 is on
-branch `dev`. The stdio server exposes thirteen tools, a bounded Atlas
+official website guides and completed Tier 1. Development of Tiers 2–4 A1 is
+on branch `dev`. The stdio server exposes fourteen tools, a bounded Atlas
 resource namespace, three opt-in session context resources and nine
 tool-grounded prompts. Atlas, tree-sitter, the pinned LSP and the pinned
 formatter are all exercised by real integration tests.
 
 ## Active work
 
-No active implementation items on `dev`. Tier 3–4 are deferred pending
-operator authorization.
+Opened 2026-12-28 from a cross-project status review. This section
+supersedes the earlier statement that no items are active on `dev`. Tiers 1
+and 2 are implemented, and Tier 3 (MCP side) is recorded as implemented.
+Tier 4 A1 phases 0–3 are recorded as verified on 2026-12-27 and all five
+manual wizard cases passed on 2026-12-28. Items R-16 to R-21 below are the
+remaining work.
+
+- [ ] **R-16 (P0): close A1 operator verification.** Status: Blocked on an
+  independent security re-review (operator decision 2026-12-28).
+  - Problem: Phase 3 of `RUNTIME_A1_PLAN.md` requires manual wizard verdicts
+    recorded by an operator. The plan also records a known limitation: the
+    muted browser loads the operator page rather than a minimal entrypoint.
+  - Outcome: operator verdicts from `make mcp-runtime-manual` in `strdl-nvim`
+    (5 cases, tracked as `strdl-nvim` R-139), and an explicit operator
+    acceptance of the residual risks in
+    [`RUNTIME_A1_THREAT_MODEL.md`](docs/development/RUNTIME_A1_THREAT_MODEL.md).
+  - Verdicts recorded 2026-12-28 in
+    `../strdl-nvim/tests/fixtures/mcp-runtime-manual/results/`: **5/5 passed**
+    (R001 `p` 09:15/09:48 after two earlier `f`; R002 `p` 09:52; R003 `p` 10:09
+    after one `f`; R004 `p` 10:11; R005 `p` 10:18), also recorded in
+    `../strdl-nvim/docs/adr/0083-opt-in-muted-runtime-evaluation-endpoint.md`.
+    A later 11:08 `f` on R001 was a timing race in `strdl-nvim`'s
+    `late blocked egress is attributed to the next evaluation` spec; patched at
+    11:09:59 UTC and baseline green again (463/463 and 23/23). `--resume`
+    reports "no case matches" because all five case ids already have `p`
+    records across the accumulated result logs (and the Makefile menu already
+    appends `--run`). The F-1 residual-risk wording in
+    [`RUNTIME_A1_PLAN.md`](docs/development/RUNTIME_A1_PLAN.md) was corrected
+    to state that the REPL compiles `source` as arbitrary JavaScript.
+  - Operator decision (2026-12-28): **independent security re-review first**
+    before residual-risk acceptance; matches the recommendation in
+    `../strdl-nvim` R-139 and ADR-0083. Remaining: complete that review, then
+    record explicit residual-risk acceptance in `RUNTIME_A1_THREAT_MODEL.md`
+    with the operator's name and date.
+  - Exit criteria: verdicts are recorded by the operator (done). The agent
+    updates the plan with the verdict references (done). The residual-risk
+    acceptance is recorded with the operator's name and date (outstanding).
+- [ ] **R-17 (P0): decide the `dev` → `main` merge and the next release.**
+  Status: In progress — operator decided to merge `dev` into `main` and target
+  `v0.2.0` (2026-12-28); no Git mutation is authorized yet.
+  - Problem: `dev` has 10 commits that `main` lacks, covering Tier 2, Tier 3
+    and the Tier 4 A1 work. `main` (`00d0d02`) is an ancestor of `dev`, so the
+    merge is a fast-forward; only `v0.1.0` is tagged.
+  - Outcome: an approved merge and a `0.2.0` release.
+  - Preparation done: workspace version bumped to `0.2.0` (`Cargo.toml`,
+    `Cargo.lock`); `docs/development/release-notes-template.md` drafted;
+    `docs/development/release.md` records the pending next-release gates;
+    `NO_COLOR=1 make verify` green (90 tests, release binary built).
+  - Exit criteria: R-16 verdicts and residual-risk acceptance, R-21 provenance
+    resolution, legal review under D-04/D-10, and the operator's separate
+    explicit approval for each Git command (merge, commit, tag, push). This
+    plan does not run any merge without that approval.
+- [ ] **R-18 (P1): verify the Tier 3 live context bridge end to end.** Status:
+  Proposed.
+  - Problem: D-11 chose a bounded snapshot file read from
+    `STRUDEL_MCP_CONTEXT_FILE`. The MCP side is recorded as implemented on
+    2026-12-26. The `strdl-nvim` writer (ADR-0082, Accepted) was not located in
+    `lua/` during the 2026-12-28 review, which is tracked as `strdl-nvim` R-140.
+  - Outcome: a verified path from writer to MCP resource, default-off, with
+    bounded payloads.
+  - Exit criteria: the agent adds or confirms tests for missing and stale files,
+    oversize payloads and the disabled default. The operator records verdicts
+    from `make mcp-context-manual`.
+- [ ] **R-19 (P1): verify real MCP client compatibility.** Status: Proposed.
+  - Problem: `AGENTS.md` §8 requires testing actual client behaviour, not only
+    protocol compliance. [`OPENCODE_MANUAL.md`](docs/development/OPENCODE_MANUAL.md)
+    defines the procedure, but I found no recorded OpenCode result for the
+    current 14-tool build.
+  - Outcome: a recorded OpenCode result, plus a second MCP client or a
+    documented reason for not testing one.
+  - Exit criteria: the operator runs the OpenCode manual and records verdicts.
+    The agent records the result and any client-specific limitation.
+- [ ] **R-20 (P1): measure startup and request latency.** Status: Proposed.
+  - Problem: [`testing.md`](docs/development/testing.md) requires startup,
+    discovery, lookup, parse and memory measurements with p50/p95/p99. The only
+    recorded latency figure I found is the formatter bridge's P95 (about
+    619 ms, in [`formatter.md`](docs/integrations/formatter.md)). No baseline
+    covers the other paths.
+  - Outcome: a reproducible baseline for each measured path, recorded before
+    any budget is set.
+  - Exit criteria: the agent defines a harness outside `make check` and
+    `make verify`, and records results in `testing.md`. The operator approves
+    any budget.
+- [ ] **R-21 (P1): correct the Atlas pin provenance.** Status: Blocked on
+  `strudel-atlas` A-12.
+  - Problem: `Cargo.lock` resolves `strudel-atlas 0.2.0` from crates.io, while
+    the Atlas roadmap says `0.2.0` is unpublished and the guide-docs plan
+    mentions a local path override.
+  - Outcome: one recorded provenance for the pin, and matching wording in
+    [`release.md`](docs/development/release.md).
+  - Exit criteria: the agent updates the release and plan wording after A-12
+    is resolved.
 
 ## Blocked / awaiting operator
 
-No items currently blocked in this repository.
+- **R-16** — wizard verdicts are recorded (5/5); awaits an independent security
+  re-review, then explicit operator acceptance of the A1 residual risks.
+- **R-21** — awaits `strudel-atlas` A-12 to resolve the `0.2.0` pin provenance.
 
 ## Deferred
 
@@ -95,11 +189,15 @@ owning documents so a future decision does not rediscover it.
 - [ ] **R-09 — Advanced integrations (Phase 7).** Neovim live context, runtime
   integration and musical-intent analysis. Superseded by R-13/R-14 for the
   live-coding plan; not on the critical path.
-- [ ] **R-14 — Tier 4 remaining: upstream headless mini adapter (B1) and
-  any isolated runtime (4A).** B2 static provenance-tagged enrichment is done;
-  A4 (runtime stays in `strdl-nvim`) is accepted; B1 upstream design
-  discussion is authorized. Any runtime endpoint requires ADR D-12 and a
-  threat model. Owner of detail: `docs/development/TIER4_DESIGN.md`,
+- [ ] **R-14 — Tier 4 remaining: upstream headless mini adapter (B1) and any
+  separate isolated runtime (4A).** B2 static provenance-tagged enrichment is
+  done; A4 (runtime stays in `strdl-nvim`) is accepted with the narrow D-12
+  exception for the opt-in muted A1 endpoint, whose phases 0–3 and 5/5 manual
+  wizard cases are verified, with an independent security re-review pending
+  before residual-risk acceptance (R-16). B1 upstream design discussion is
+  authorized; any additional runtime endpoint requires a new ADR and threat
+  model. Owner of detail: `docs/development/TIER4_DESIGN.md`,
+  `docs/development/RUNTIME_A1_PLAN.md`,
   `docs/development/LIVE_CODING_PLAN.md` and `AGENTS.md` §9.
 
 ## Completed
@@ -118,6 +216,7 @@ owning documents so a future decision does not rediscover it.
 | R-11 — Tier 1 live-coding completeness | 2026-12-26 | [`docs/archive/R-11-2026-12-26.md`](docs/archive/R-11-2026-12-26.md) |
 | R-12 — Tier 2 LSP-backed tools | 2026-12-26 | [`docs/archive/R-12-2026-12-26.md`](docs/archive/R-12-2026-12-26.md) |
 | R-13 — Tier 3 live context bridge | 2026-12-26 | [`docs/archive/R-13-2026-12-26.md`](docs/archive/R-13-2026-12-26.md) |
+| R-15 — stale planning documents | 2026-12-28 | [`docs/archive/R-15-2026-12-28.md`](docs/archive/R-15-2026-12-28.md) |
 
 ## Guiding constraints
 
