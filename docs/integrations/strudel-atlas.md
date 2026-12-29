@@ -130,6 +130,11 @@ declared `EntityType` values. Forward compatibility is therefore limited.
 - At investigation all 91 entities had `verification: "documentation_derived"`;
   none were verified against source. Counts have grown upstream; tools always
   surface `verification` rather than assuming it.
+- **Current state (2026-12-29):** the pinned `strudel-atlas =0.2.1` crate embeds
+  985 entities across 45 sources (`dataset_version: 0.2.1`), including 17
+  `operator.mini.*` records with `parser_mappings` and the Kabelsalat `S` fact.
+  `generated/live-docs-normalized.json` is Atlas's single owner of normalized
+  upstream prose for editor consumers.
 
 ## Runtime loading — critical constraint
 

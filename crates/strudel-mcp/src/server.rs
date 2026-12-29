@@ -1055,7 +1055,7 @@ mod tests {
             .await
             .expect("find examples succeeds");
         let value = examples.structured_content.expect("structured content");
-        assert_eq!(value["dataset_version"], "0.2.0");
+        assert_eq!(value["dataset_version"], "0.2.1");
         assert!(!value["results"].as_array().expect("examples").is_empty());
 
         let metadata = server()

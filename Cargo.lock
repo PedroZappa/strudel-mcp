@@ -770,9 +770,9 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 
 [[package]]
 name = "strudel-atlas"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bee3e238d6f390f3fd90e89441e052f272a5618b3129d3f1cfc3ed1bba0c593d"
+checksum = "6c55d1ae7f89fe201ab26f1b8033d3d4bb4fd08ac2c865a074591575e019c056"
 dependencies = [
  "clap",
  "clap_complete",

@@ -33,7 +33,7 @@ as small model fixtures, plus hand-written non-ASCII cases.
 
 | Adapter | Real fixtures | Mocked cases |
 |---|---|---|
-| Atlas | Sibling `generated/dataset.json` or local `data/` root; 91 entities, 12 aliases | Missing/corrupt data root; oversized limit; duplicate IDs |
+| Atlas | Embedded `strudel-atlas =0.2.1` dataset (985 entities, 45 sources) or sibling `generated/dataset.json` / local `data/` root | Missing/corrupt data root; oversized limit; duplicate IDs |
 | tree-sitter | Selected `../tree-sitter-strdl/test/corpus` cases, `test/fixtures/mini-notation.strdl`, `test.strdl` | Depth/node caps; unparseable input; unsupported constructs |
 | LSP | `../strudel-lsp-server/benchmarks/fixtures/*.strudel` driven against the real npm binary | Fake framed responses for framing/cancellation tests |
 | Formatter | 51 `../strudel-formatter/tests/fixtures/*/{input,expected}.strdl` triples with config overrides | `FormatterConfigError`, `RANGE_NOT_SAFE`, child exit/restart |

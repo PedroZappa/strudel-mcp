@@ -606,7 +606,7 @@ mod tests {
     #[test]
     fn guides_domain_and_dataset_version_come_from_atlas() {
         let adapter = AtlasAdapter::new(Limits::default()).expect("load dataset");
-        assert_eq!(adapter.dataset_version(), Some("0.2.0"));
+        assert_eq!(adapter.dataset_version(), Some("0.2.1"));
         assert!(adapter.len() > 652);
 
         let body = block_on(adapter.read("strudel://atlas/guides"))

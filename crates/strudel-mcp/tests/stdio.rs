@@ -127,7 +127,7 @@ async fn stdio_server_discovers_and_calls_tools() {
     );
     assert_eq!(
         called["result"]["structuredContent"]["dataset_version"],
-        "0.2.0"
+        "0.2.1"
     );
     assert!(
         !called["result"]["structuredContent"]["results"]
@@ -225,7 +225,7 @@ async fn stdio_server_discovers_and_calls_tools() {
     );
     assert_eq!(
         examples["result"]["structuredContent"]["dataset_version"],
-        "0.2.0"
+        "0.2.1"
     );
 
     send(
@@ -468,7 +468,7 @@ async fn stdio_server_exposes_guide_resources_and_manifest_version() {
     .await;
     let looked = read_response(&mut stdout).await;
     let content = &looked["result"]["structuredContent"];
-    assert_eq!(content["dataset_version"], "0.2.0");
+    assert_eq!(content["dataset_version"], "0.2.1");
     assert!(
         content["results"]
             .as_array()
