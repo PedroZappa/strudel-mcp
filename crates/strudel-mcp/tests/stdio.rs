@@ -572,6 +572,7 @@ async fn stdio_server_exposes_guide_resources_and_manifest_version() {
 async fn stdio_server_reads_opt_in_session_context_resources() {
     use std::{
         fs,
+        os::unix::fs::PermissionsExt,
         process::id,
         time::{SystemTime, UNIX_EPOCH},
     };
@@ -592,6 +593,7 @@ async fn stdio_server_reads_opt_in_session_context_resources() {
         "captured_at_ms": now_ms,
     });
     fs::write(&path, snapshot.to_string()).expect("write context snapshot");
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).expect("chmod");
 
     let child = Command::new(env!("CARGO_BIN_EXE_strudel-mcp"))
         .env("STRUDEL_MCP_CONTEXT_FILE", &path)

@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. The format follows
 Keep a Changelog; the project is licensed AGPL-3.0-or-later.
 
+## [Unreleased]
+
+- Raised `strudel-atlas` to `=0.2.1` for normalized live-docs export and
+  A-13/A-16 fact alignment; aligned `OPERATOR_DOCS` with the 17 mapped mini
+  operators and added the Kabelsalat `S` fact via Atlas.
+- Added ubuntu-latest CI (`.github/workflows/ci.yml`) running `npm ci` plus
+  `make verify`; replaced silent backend skips in `phase3_real.rs` with hard
+  errors.
+- Hardened `FileContextProvider` with `O_NOFOLLOW|O_CLOEXEC` descriptor reads
+  and uid/mode/size validation; removed local path leakage from client-facing
+  errors and added symlink and insecure-mode regression tests.
+- Capped `TreeSitterParser::convert` at depth 256 with `truncated` reporting;
+  returned `wait_for_diagnostics` results for push-only LSP backends; added
+  `resource_not_found` stdio regression coverage.
+- Extended `scripts/bench.mjs` with artifact provenance, startup breakdown and
+  `--out` reporting; stored `benchmarks/baseline.json` (advisory, no budget).
+
 ## [0.2.1] - 2026-12-28
 
 - Coordinated backend pin refresh: `tree-sitter-strudel` to `=3.0.2` in

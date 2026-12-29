@@ -5,8 +5,11 @@ intelligence: documentation lookup, structural inspection, diagnostics and
 formatting. It reuses Strudel Atlas, tree-sitter-strudel, strudel-lsp-server
 and strudel-formatter rather than duplicating their behavior.
 
-Status: `v0.2.0` is released from `main` with the Linux x64 archive; Phases 0–6
-and R-10–R-17 are closed. The stdio server exposes 14 tools, a bounded Atlas
+Status: `v0.2.1` is released from `main` with the Linux x64 archive; Phases 0–6
+and R-10–R-17 are closed. Current pins are `strudel-atlas =0.2.1`,
+`tree-sitter-strudel =3.0.2`, `strudel-lsp-server@1.9.4` and
+`strudel-formatter@0.3.1`; ubuntu-latest CI runs `make verify` on every push
+and pull request. The stdio server exposes 14 tools, a bounded Atlas
 resource namespace, 3 opt-in session context resources and 9 tool-grounded
 prompts, including Tier 2 LSP tools, Tier 3 live context and Tier 4 A1 opt-in
 muted pattern events. Real npm-backed integration tests cover the LSP and

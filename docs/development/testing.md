@@ -123,7 +123,7 @@ No latency budget is set yet; any budget requires operator approval.
 ## Current verification
 
 `make check` (`cargo fmt --all -- --check`, workspace check, Clippy
-`-D warnings`, workspace tests): passed on 2026-12-28 — 91 tests passed, 0
+`-D warnings`, workspace tests): passed on 2026-12-29 — 96 tests passed, 0
 failed, including real npm-backed LSP/formatter integration tests and raw stdio
 protocol tests.
 

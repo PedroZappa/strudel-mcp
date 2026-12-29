@@ -1,0 +1,112 @@
+{
+  "provenance": {
+    "recordedAt": "2026-12-29T16:59:30.492Z",
+    "binary": "/home/zedro/C0D3/STRUDEL/strudel-mcp/target/release/strudel-mcp",
+    "binarySha256": "a11b3cd38e6ab76b8399b0a034e9065c8d40863f9f37258fc6ae6194073f1b20",
+    "gitCommit": "0a016c2d282fa2555bbf6b9d14d6774465b19ad5",
+    "gitDirty": true,
+    "workspaceVersion": "0.2.1",
+    "atlasPin": "0.2.1",
+    "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25) (Arch Linux rust 1:1.100.1-2)",
+    "nodeVersion": "v26.15.1",
+    "os": "linux",
+    "arch": "x64",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i9-12900KF",
+    "logicalCpus": 24,
+    "totalMemoryBytes": 33443446784
+  },
+  "iterations": 20,
+  "startupProfile": {
+    "serverInfo": {
+      "name": "strudel",
+      "version": "0.1.0"
+    },
+    "capabilities": {
+      "prompts": {},
+      "resources": {},
+      "tools": {}
+    },
+    "toolNames": [
+      "strudel_api_metadata",
+      "strudel_code_actions",
+      "strudel_complete",
+      "strudel_diagnostics",
+      "strudel_explain",
+      "strudel_find_examples",
+      "strudel_format",
+      "strudel_inspect",
+      "strudel_lookup",
+      "strudel_parse_mini",
+      "strudel_pattern_events",
+      "strudel_pattern_structure",
+      "strudel_symbols",
+      "strudel_validate"
+    ]
+  },
+  "summary": {
+    "startup_ms": {
+      "n": 20,
+      "p50": 139.52,
+      "p95": 144.74,
+      "p99": 148.73,
+      "min": 134.14,
+      "max": 148.73
+    },
+    "spawn_ms": {
+      "n": 20,
+      "p50": 1.12,
+      "p95": 1.41,
+      "p99": 1.98,
+      "min": 0.89,
+      "max": 1.98
+    },
+    "initialize_ms": {
+      "n": 20,
+      "p50": 137.55,
+      "p95": 143.56,
+      "p99": 147.63,
+      "min": 133.12,
+      "max": 147.63
+    },
+    "discovery_ms": {
+      "n": 20,
+      "p50": 0.58,
+      "p95": 0.81,
+      "p99": 0.83,
+      "min": 0.47,
+      "max": 0.83
+    },
+    "lookup_ms": {
+      "n": 20,
+      "p50": 1.5,
+      "p95": 2.03,
+      "p99": 2.09,
+      "min": 1.01,
+      "max": 2.09
+    },
+    "inspect_ms": {
+      "n": 20,
+      "p50": 0.87,
+      "p95": 1.18,
+      "p99": 1.21,
+      "min": 0.59,
+      "max": 1.21
+    },
+    "parse_mini_ms": {
+      "n": 20,
+      "p50": 0.34,
+      "p95": 0.49,
+      "p99": 0.76,
+      "min": 0.17,
+      "max": 0.76
+    },
+    "peak_rss_mib": {
+      "n": 20,
+      "p50": 14.23,
+      "p95": 14.4,
+      "p99": 14.43,
+      "min": 14.06,
+      "max": 14.43
+    }
+  }
+}

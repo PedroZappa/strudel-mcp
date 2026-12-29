@@ -91,7 +91,10 @@ namespace, three opt-in session context resources and nine tool-grounded
 prompts. Atlas, tree-sitter, the pinned LSP and the pinned formatter are all
 exercised by real integration tests. A coordinated pin refresh now aligns the
 backends on `tree-sitter-strudel =3.0.2`, `strudel-lsp-server@1.9.4` and
-`strudel-formatter@0.3.1` (R-23).
+`strudel-formatter@0.3.1` (R-23), and then raised `strudel-atlas` to `=0.2.1`
+for normalized live-docs and A-13/A-16 fact alignment. Ubuntu-latest CI now
+runs `make verify`, including the real npm-backed integration tests, and
+`scripts/bench.mjs` records artifact provenance and startup breakdown.
 
 ## Active work
 

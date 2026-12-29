@@ -9,17 +9,22 @@
  *
  * Usage:
  *   NO_COLOR=1 make build-release
- *   node scripts/bench.mjs [--iterations 20] [--json]
+ *   node scripts/bench.mjs [--iterations 20] [--json] [--out benchmarks/baseline.json]
+ *
+ * The JSON report includes artifact and environment provenance plus a startup
+ * profile (serverInfo, capabilities and tool names) for attribution. No
+ * threshold or pass/fail gate is encoded in this harness.
  *
  * Environment:
  *   STRUDEL_MCP_BENCH_BINARY  path to the release binary
  *   STRUDEL_MCP_BENCH_ITERATIONS  iteration count (default 20)
  */
 
-import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 const BINARY = resolve(
   process.env.STRUDEL_MCP_BENCH_BINARY || 'target/release/strudel-mcp',
@@ -28,6 +33,71 @@ const ITERATIONS = Number(process.env.STRUDEL_MCP_BENCH_ITERATIONS || 20);
 const JSON_OUTPUT = process.argv.includes('--json');
 const index = process.argv.indexOf('--iterations');
 const COUNT = index !== -1 ? Number(process.argv[index + 1]) : ITERATIONS;
+const outIndex = process.argv.indexOf('--out');
+const OUT_PATH = outIndex !== -1 ? resolve(process.argv[outIndex + 1]) : null;
+
+/**
+ * Run a read-only command and return trimmed stdout, or null when unavailable.
+ *
+ * @param {string} command Executable.
+ * @param {string[]} args Arguments.
+ * @returns {string|null} Trimmed stdout or null.
+ */
+function tryCommand(command, args) {
+  try {
+    return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Collect environment and artifact provenance for a benchmark report.
+ *
+ * @returns {object} Provenance metadata.
+ */
+function collectProvenance() {
+  let binarySha256 = null;
+  try {
+    binarySha256 = createHash('sha256').update(readFileSync(BINARY)).digest('hex');
+  } catch {
+    binarySha256 = null;
+  }
+  const cpuModel = (() => {
+    try {
+      const info = readFileSync('/proc/cpuinfo', 'utf8');
+      return /^model name\s*:\s*(.+)$/m.exec(info)?.[1] ?? null;
+    } catch {
+      return null;
+    }
+  })();
+  const atlasPin = /name = "strudel-atlas"\s*\nversion = "([^"]+)"/.exec(
+    (() => { try { return readFileSync('Cargo.lock', 'utf8'); } catch { return ''; } })(),
+  )?.[1] ?? null;
+  return {
+    recordedAt: new Date().toISOString(),
+    binary: BINARY,
+    binarySha256,
+    gitCommit: tryCommand('git', ['rev-parse', 'HEAD']),
+    gitDirty: tryCommand('git', ['status', '--porcelain']) !== '',
+    workspaceVersion: /version = "([^"]+)"/.exec(
+      (() => { try { return readFileSync('Cargo.toml', 'utf8'); } catch { return ''; } })(),
+    )?.[1] ?? null,
+    atlasPin,
+    rustcVersion: tryCommand('rustc', ['--version']),
+    nodeVersion: process.version,
+    os: process.platform,
+    arch: process.arch,
+    cpuModel,
+    logicalCpus: (() => { try { return readFileSync('/proc/cpuinfo', 'utf8').match(/^processor\b/gm)?.length ?? null; } catch { return null; } })(),
+    totalMemoryBytes: (() => {
+      try {
+        const match = /^MemTotal:\s+(\d+)\s+kB$/m.exec(readFileSync('/proc/meminfo', 'utf8'));
+        return match ? Number(match[1]) * 1024 : null;
+      } catch { return null; }
+    })(),
+  };
+}
 
 if (!Number.isInteger(COUNT) || COUNT < 1) {
   throw new Error('--iterations must be a positive integer');
@@ -101,6 +171,7 @@ function peakRssMib(pid) {
 async function openSession(runIndex) {
   const start = performance.now();
   const child = spawn(BINARY, [], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const spawnMs = performance.now() - start;
   /** @type {Array<(value: any) => void>} */
   const waiters = [];
   let nextId = 1;
@@ -160,15 +231,22 @@ async function openSession(runIndex) {
     clientInfo: { name: 'strudel-mcp-bench', version: '1.0.0' },
   });
   if (!init.result?.serverInfo?.name) throw new Error('invalid initialize result');
-  startupMs = performance.now() - start;
+  const initializeMs = performance.now() - start - spawnMs;
+  startupMs = spawnMs + initializeMs;
   notify('notifications/initialized');
 
-  return { child, exited, request, notify, startupMs, runIndex };
+  return {
+    child, exited, request, notify, startupMs, spawnMs, initializeMs, runIndex,
+    serverInfo: init.result.serverInfo,
+    capabilities: init.result.capabilities ?? {},
+  };
 }
 
 /** @type {Record<string, number[]>} */
 const samples = {
   startup_ms: [],
+  spawn_ms: [],
+  initialize_ms: [],
   discovery_ms: [],
   lookup_ms: [],
   inspect_ms: [],
@@ -176,16 +254,27 @@ const samples = {
 };
 /** @type {number[]} */
 const rssMib = [];
+/** @type {object|null} */
+let startupProfile = null;
 
 for (let i = 0; i < COUNT; i += 1) {
   const session = await openSession(i);
   samples.startup_ms.push(session.startupMs);
+  samples.spawn_ms.push(session.spawnMs);
+  samples.initialize_ms.push(session.initializeMs);
+  if (startupProfile === null) {
+    startupProfile = {
+      serverInfo: session.serverInfo,
+      capabilities: session.capabilities,
+    };
+  }
 
   let t = performance.now();
   const listed = await session.request('tools/list', {});
   samples.discovery_ms.push(performance.now() - t);
   const names = listed.result?.tools?.map((/** @type {any} */ tool) => tool.name) || [];
   if (names.length !== 14) throw new Error(`expected 14 tools, got ${names.length}`);
+  if (startupProfile && !startupProfile.toolNames) startupProfile.toolNames = names;
 
   for (const [key, call] of Object.entries(CALLS)) {
     t = performance.now();
@@ -205,8 +294,18 @@ const summary = Object.fromEntries(
 );
 summary.peak_rss_mib = rssMib.length ? summarize(rssMib) : null;
 
-if (JSON_OUTPUT) {
-  process.stdout.write(`${JSON.stringify({ binary: BINARY, iterations: COUNT, summary }, null, 2)}\n`);
+const report = {
+  provenance: collectProvenance(),
+  iterations: COUNT,
+  startupProfile,
+  summary,
+};
+if (OUT_PATH) {
+  mkdirSync(dirname(OUT_PATH), { recursive: true });
+  writeFileSync(OUT_PATH, `${JSON.stringify(report, null, 2)}\n`);
+  process.stdout.write(`Wrote ${OUT_PATH}\n`);
+} else if (JSON_OUTPUT) {
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 } else {
   process.stdout.write(`strudel-mcp baseline (${COUNT} iterations, ${BINARY})\n`);
   for (const [key, stat] of Object.entries(summary)) {
