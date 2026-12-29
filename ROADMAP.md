@@ -36,6 +36,10 @@ active body.
   holds the completed server integration doc reconciliation record.
 - [`docs/archive/R-24-2026-12-28.md`](docs/archive/R-24-2026-12-28.md)
   holds the completed R-18 writer status reconciliation record.
+- [`docs/archive/R-25-2026-12-29.md`](docs/archive/R-25-2026-12-29.md)
+  holds the completed Tier 3 live context bridge end-to-end record.
+- [`docs/archive/R-26-2026-12-29.md`](docs/archive/R-26-2026-12-29.md)
+  holds the completed OpenCode compatibility verification record.
 - [`docs/archive/R-20-2026-12-28.md`](docs/archive/R-20-2026-12-28.md)
   holds the completed latency baseline and advisory-budget record.
 - [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md)
@@ -96,54 +100,10 @@ supersedes the earlier statement that no items are active on `dev`. Tiers 1
 and 2 are implemented, and Tier 3 (MCP side) is recorded as implemented.
 Tier 4 A1 verification and residual-risk acceptance closed on 2026-12-28
 (R-16), `v0.2.0` was released (R-17), and the latency baseline was recorded
-with no budget (R-20). Items R-18 and R-19 below are the remaining work.
+with no budget (R-20). The Tier 3 context bridge was verified end to end
+(R-25), and OpenCode compatibility was verified with documented client
+limitations (R-26). No active roadmap items remain.
 
-- [ ] **R-18 (P1): verify the Tier 3 live context bridge end to end.** Status:
-  In progress — agent tests confirmed; `C001` passed by the operator, `C002`–`C005` outstanding.
-  - Problem: D-11 chose a bounded snapshot file read from
-    `STRUDEL_MCP_CONTEXT_FILE`. The MCP side is implemented on 2026-12-26, and
-    the `strdl-nvim` writer is present at `../strdl-nvim/lua/strdl/context_writer.lua`
-    (ADR-0082, Accepted) with `../strdl-nvim/docs/MCP_CONTEXT_MANUAL.md`
-    defining the 5-case `make mcp-context-manual` wizard (`strdl-nvim` R-140).
-  - Outcome: a verified path from writer to MCP resource, default-off, with
-    bounded payloads.
-  - Agent work done: `context.rs` tests confirm missing, stale, unknown-field
-    and oversize-excerpt rejection; added
-    `disabled_default_provider_reports_explicit_unavailable_error` for the
-    default-off provider. `NO_COLOR=1 make verify` green (92 tests). A
-    deterministic headless `context_probe.lua` (`mode=write`) →
-    `mcp-context-query.mjs` check confirmed the real writer's `0600` snapshot
-    (`mode_bits=33152`) is read by the release binary with
-    `cursor.utf16_column=2`, `pattern_excerpt`, `uri` and
-    `resource=strudel://session/buffer`; `mode=stale` produced the explicit
-    `stale (60s old, limit 30s)` error. These are agent checks, not human
-    wizard verdicts.
-  - Operator verdicts: `C001-deterministic-writer` `p` on 2026-12-28 in
-    `../strdl-nvim/tests/fixtures/mcp-context-manual/results/2026-12-28T13-23-47-349Z.jsonl`;
-    `C002`–`C005` remain. Resume with `make mcp-context-manual ARGS="--resume"`
-    (the menu already appends `--run`).
-  - Exit criteria: agent tests (done). The operator records verdicts from
-    `make mcp-context-manual` with `STRDL_MCP_CONTEXT_SERVER` set to this
-    repository's release binary.
-- [ ] **R-19 (P1): verify real MCP client compatibility.** Status: In progress
-  — agent client-connection checks passed; operator wizard verdicts outstanding.
-  - Problem: `AGENTS.md` §8 requires testing actual client behaviour, not only
-    protocol compliance. [`OPENCODE_MANUAL.md`](docs/development/OPENCODE_MANUAL.md)
-    defines the procedure, but no recorded OpenCode result exists for the
-    current 14-tool build.
-  - Outcome: a recorded OpenCode result, plus a second MCP client or a
-    documented reason for not testing one.
-  - Agent checks (not human verdicts): `opencode v2.6.7` — `opencode mcp list`
-    reports `✓ strdl connected` against `target/debug/strudel-mcp`.
-    Informational only: a local `claude` CLI health-check in an isolated
-    `CLAUDE_CONFIG_DIR` reported `✔ Connected` against the release binary
-    (no LLM/API call).
-  - Documented reason for not testing a second client (operator, 2026-12-28):
-    the operator only has OpenCode configured as an MCP client and cannot test
-    Claude Code as a second client. R-19 therefore requires only a recorded
-    OpenCode result plus this documented limitation.
-  - Exit criteria: the operator runs the OpenCode manual and records verdicts.
-    The agent records the result and the documented second-client limitation.
 ## Blocked / awaiting operator
 
 No items currently blocked in this repository.
@@ -196,6 +156,8 @@ owning documents so a future decision does not rediscover it.
 | R-21 — Atlas pin provenance | 2026-12-28 | [`docs/archive/R-21-2026-12-28.md`](docs/archive/R-21-2026-12-28.md) |
 | R-20 — latency baseline | 2026-12-28 | [`docs/archive/R-20-2026-12-28.md`](docs/archive/R-20-2026-12-28.md) |
 | R-23 — coordinated server/parser/formatter pin refresh | 2026-12-28 | [`CHANGELOG.md`](CHANGELOG.md) (`1.9.4` / `0.3.1` / `3.0.2`) |
+| R-25 — Tier 3 live context bridge end-to-end verification | 2026-12-29 | [`docs/archive/R-25-2026-12-29.md`](docs/archive/R-25-2026-12-29.md) |
+| R-26 — OpenCode 14-tool compatibility verification | 2026-12-29 | [`docs/archive/R-26-2026-12-29.md`](docs/archive/R-26-2026-12-29.md) |
 
 ## Guiding constraints
 

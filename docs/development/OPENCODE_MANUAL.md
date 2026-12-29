@@ -118,5 +118,8 @@ file back to the agent together with any terminal limitations.
 - **Early failure**: stop escalating; investigate before running higher tiers.
 - **Code Mode vs native listing**: record which mode the fixture used; tool
   names differ (`tools.strdl.*` versus `strdl_strudel_*`).
-- **Resources**: Phase 4 has not shipped resources yet; a resource case that
-  finds none is expected, but must be reported as observed, not assumed.
+- **Resources**: Phase 4 ships bounded `strudel://atlas/*` resources, the
+  `strudel://atlas/entities/{id}` template, and opt-in `strudel://session/*`
+  resources (`docs/protocol/tools.md`). The `resource_reads` case expects
+  advertised resources to be listed, one bounded read to succeed, and a
+  missing ID to produce an explicit not-found error.

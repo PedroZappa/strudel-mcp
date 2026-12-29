@@ -170,17 +170,18 @@ pub fn catalog() -> Vec<Case> {
         },
         Case {
             id: "resource_reads",
-            title: "Resource reads are graceful",
+            title: "Resource reads are bounded and explicit",
             tier: Tier::Stress,
             command: "opencode --standalone",
-            task: "List MCP resources from strdl, then try to read one if any are advertised.",
+            task: "List MCP resources from strdl, read strudel://atlas/overview, then try a missing entity ID.",
             steps: &[
                 "Start OpenCode in the fixture directory.",
                 "Paste the task exactly and submit it.",
-                "Check the response for an empty list or a clean not-found result.",
+                "Check that Atlas domain resources and the entity template are advertised.",
+                "Check that the overview read is bounded and that a missing ID returns an explicit error.",
             ],
-            expected: "No resources are advertised yet and the client handles that without a crash.",
-            fail_if: "The client errors out, hangs, or invents resources that do not exist.",
+            expected: "Advertised Atlas resources are listed, one bounded resource reads cleanly, and a missing ID returns an explicit not-found error.",
+            fail_if: "The client errors out, hangs, invents unadvertised resources, or shows an empty success for a missing ID.",
         },
     ]
 }
@@ -285,6 +286,27 @@ mod tests {
             );
         }
         assert_eq!(cases.len(), 8);
+    }
+
+    #[test]
+    fn resource_reads_case_matches_published_resources() {
+        let case = catalog()
+            .into_iter()
+            .find(|case| case.id == "resource_reads")
+            .expect("resource_reads case");
+        assert!(
+            case.task.contains("strudel://atlas/overview")
+                && case.expected.contains("Atlas resources"),
+            "task and criterion must name currently advertised resources"
+        );
+        assert!(
+            case.fail_if.contains("missing ID"),
+            "fail criterion must reject an empty success for a missing ID"
+        );
+        assert!(
+            !case.expected.contains("No resources are advertised yet"),
+            "stale pre-Phase-4 criterion must not return"
+        );
     }
 
     #[test]
