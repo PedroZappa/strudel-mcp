@@ -195,12 +195,17 @@ explicitly accepts the remaining A1 residual risks:
 - The security audits were internal to the two project workflows; an
   independent read-only re-review found no confirmed token leak, audio
   bypass or external egress bypass and no High/Critical issue.
-- The muted browser loads the operator page with `--mute-audio`,
+- **Update 2026-12-29 (ADR-0087 accepted, R-143):** the muted browser now
+  loads a dedicated minimal entrypoint (`/muted.html`,
+  `/muted-entrypoint.mjs`) with an asset allowlist that excludes the operator
+  REPL page and editor/visual helper modules, while keeping `--mute-audio`,
   `autostart: false`, stripped audio globals, `speechSynthesis.speak` stub,
-  CSP and browser-enforced egress denial rather than a dedicated minimal
-  HTML entrypoint. The Strudel REPL compiles the request's `source` as
-  arbitrary JavaScript, so containment rests wholly on muted Chromium
-  isolation, egress denial and process kill.
+  CSP and browser-enforced egress denial. The Strudel REPL still compiles the
+  request's `source` as arbitrary JavaScript, so containment rests wholly on
+  muted Chromium isolation, egress denial and process kill; the reduction is
+  the removed DOM/editor/visual surface. `make mcp-runtime-manual` (5 cases)
+  and an independent security re-review must pass on the new entrypoint before
+  a release carrying it is published.
 - Static URL detection is a coarse prefilter only; security relies on
   Playwright route/WebSocket abort, CSP, host-resolver rules,
   `--no-proxy-server` and WebRTC UDP policy. Live TTS-audio and active

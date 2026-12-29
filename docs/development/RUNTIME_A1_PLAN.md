@@ -5,6 +5,13 @@ and `strdl-nvim` ADR-0083 (options 1A + 2A + 3A). It is a plan, not an
 implementation record; each phase has explicit dependencies and exit criteria.
 See [`TIER4_DESIGN.md`](TIER4_DESIGN.md) for the architecture and evidence.
 
+**Update 2026-12-29 (`strdl.nvim` ADR-0087 / R-143):** the operator accepted
+Option 2 (dedicated minimal muted HTML entrypoint with an asset allowlist).
+`strdl.nvim` implemented `/muted.html` and `/muted-entrypoint.mjs`; the residual
+risk entry in [`RUNTIME_A1_THREAT_MODEL.md`](RUNTIME_A1_THREAT_MODEL.md) was
+amended accordingly. Re-running `make mcp-runtime-manual` (5 cases) and an
+independent security re-review are release gates before publication.
+
 ## Phase 0 — Security design gate (revised 2026-12-26)
 
 Security review blocked the initial A1 draft on five high-severity gaps
