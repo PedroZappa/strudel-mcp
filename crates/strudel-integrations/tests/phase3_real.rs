@@ -2,7 +2,8 @@
 //!
 //! These tests use the actual `strudel-lsp-server` and `strudel-formatter`
 //! binaries installed by `npm install`. They are distinct from mocked adapter
-//! tests and are skipped only when the npm install is absent.
+//! tests and fail loudly when the npm install is absent so CI never passes
+//! with zero real-backend coverage.
 
 use std::path::Path;
 
@@ -30,8 +31,7 @@ fn request(source: &str) -> AnalysisRequest {
 #[tokio::test]
 async fn real_lsp_returns_diagnostics_for_invalid_source() {
     if !Path::new(LSP).exists() {
-        eprintln!("skip: npm backend not installed");
-        return;
+        panic!("npm backend not installed; run `npm ci` before cargo test");
     }
     let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
     let diagnostics = adapter
@@ -50,8 +50,7 @@ async fn real_lsp_returns_diagnostics_for_invalid_source() {
 #[tokio::test]
 async fn real_lsp_diagnostics_do_not_reuse_stale_notifications() {
     if !Path::new(LSP).exists() {
-        eprintln!("skip: npm backend not installed");
-        return;
+        panic!("npm backend not installed; run `npm ci` before cargo test");
     }
     let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
     let first = adapter
@@ -81,8 +80,7 @@ async fn real_lsp_diagnostics_do_not_reuse_stale_notifications() {
 #[tokio::test]
 async fn real_lsp_explains_a_valid_expression() {
     if !Path::new(LSP).exists() {
-        eprintln!("skip: npm backend not installed");
-        return;
+        panic!("npm backend not installed; run `npm ci` before cargo test");
     }
     let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
     let explanations = adapter
@@ -98,8 +96,7 @@ async fn real_lsp_explains_a_valid_expression() {
 #[tokio::test]
 async fn real_lsp_completes_a_pattern_method() {
     if !Path::new(LSP).exists() {
-        eprintln!("skip: npm backend not installed");
-        return;
+        panic!("npm backend not installed; run `npm ci` before cargo test");
     }
     let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
     let mut request = request("note(\"c3\").g");
@@ -121,8 +118,7 @@ async fn real_lsp_completes_a_pattern_method() {
 #[tokio::test]
 async fn real_lsp_returns_document_symbols() {
     if !Path::new(LSP).exists() {
-        eprintln!("skip: npm backend not installed");
-        return;
+        panic!("npm backend not installed; run `npm ci` before cargo test");
     }
     let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
     let outcome = adapter
@@ -139,8 +135,7 @@ async fn real_lsp_returns_document_symbols() {
 #[tokio::test]
 async fn real_lsp_returns_code_action_summaries() {
     if !Path::new(LSP).exists() {
-        eprintln!("skip: npm backend not installed");
-        return;
+        panic!("npm backend not installed; run `npm ci` before cargo test");
     }
     let adapter = LspAdapter::new(LSP).await.expect("start LSP server");
     let mut request = request("const kick = \"bd sd\";\ns(kick);");
@@ -165,8 +160,7 @@ async fn real_lsp_returns_code_action_summaries() {
 #[tokio::test]
 async fn real_formatter_formats_source() {
     if !Path::new(BRIDGE).exists() {
-        eprintln!("skip: formatter bridge missing");
-        return;
+        panic!("formatter bridge missing; run `npm ci` before cargo test");
     }
     let adapter = FormatterAdapter::new("node", Path::new(BRIDGE))
         .await
@@ -187,8 +181,7 @@ async fn real_formatter_formats_source() {
 #[tokio::test]
 async fn real_formatter_formats_a_utf16_range() {
     if !Path::new(BRIDGE).exists() {
-        eprintln!("skip: formatter bridge missing");
-        return;
+        panic!("formatter bridge missing; run `npm ci` before cargo test");
     }
     let adapter = FormatterAdapter::new("node", Path::new(BRIDGE))
         .await

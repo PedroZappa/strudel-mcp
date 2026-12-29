@@ -742,8 +742,9 @@ const SEMANTIC_LIMITS: &[&str] = &[
 /// Static cross-reference between tree-sitter `mini_*` node kinds and
 /// authoritative Atlas `mini_notation_operator` entity IDs.
 ///
-/// This is a documentation mapping, not a competing parser or evaluator;
-/// `parser_mappings` in Atlas 0.2.0 is intentionally empty.
+/// This is a documentation mapping, not a competing parser or evaluator.
+/// Atlas 0.2.1 populates `parser_mappings` on all 17 `operator.mini.*`
+/// records (A-13); this table covers those node kinds for `include_docs`.
 const OPERATOR_DOCS: &[(&str, &str)] = &[
     ("mini_slow_sequence", "operator.mini.alternate"),
     ("mini_fast", "operator.mini.multiplication"),
@@ -757,6 +758,11 @@ const OPERATOR_DOCS: &[(&str, &str)] = &[
     ("mini_rest", "operator.mini.rest"),
     ("mini_sequence", "operator.mini.sequence"),
     ("mini_subsequence", "operator.mini.grouping"),
+    ("mini_degrade", "operator.mini.degrade"),
+    ("mini_tail", "operator.mini.tail"),
+    ("mini_feet", "operator.mini.feet"),
+    ("mini_choice", "operator.mini.alternation"),
+    ("mini_step", "operator.mini.step-marker"),
 ];
 
 fn error_value(error: &IntegrationError) -> Value {

@@ -288,9 +288,7 @@ impl LanguageAnalyzer for LspAdapter {
             } else {
                 let result = inner.wait_for_diagnostics(&request.uri).await;
                 let close = inner.close(&request.uri).await;
-                result?;
-                close?;
-                Ok(Vec::new())
+                push_diagnostics_result(result, close)
             }
         })
     }
@@ -799,4 +797,45 @@ fn signature_text(signature: &Value) -> String {
         text.push_str(&value);
     }
     text
+}
+
+/// Combine a push-diagnostics result with its close acknowledgement without
+/// discarding the diagnostics (regression for `result?; Ok(Vec::new())`).
+fn push_diagnostics_result(
+    result: Result<Vec<strudel_core::Diagnostic>, IntegrationError>,
+    close: Result<(), IntegrationError>,
+) -> Result<Vec<strudel_core::Diagnostic>, IntegrationError> {
+    let diagnostics = result?;
+    close?;
+    Ok(diagnostics)
+}
+
+#[cfg(test)]
+mod push_diagnostics_tests {
+    use strudel_core::{Diagnostic, DiagnosticSource, Severity, SourceLocation, SourceRange};
+
+    use super::push_diagnostics_result;
+
+    #[test]
+    fn push_diagnostics_are_returned_not_discarded() {
+        let diagnostic = Diagnostic {
+            severity: Severity::Information,
+            code: "unknown-global".to_owned(),
+            message: "invalid source".to_owned(),
+            source: DiagnosticSource::Backend,
+            range: Some(SourceRange {
+                start: SourceLocation {
+                    line: 0,
+                    utf16_column: 0,
+                },
+                end: SourceLocation {
+                    line: 0,
+                    utf16_column: 1,
+                },
+            }),
+        };
+        let result = push_diagnostics_result(Ok(vec![diagnostic]), Ok(())).expect("diagnostics");
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].code, "unknown-global");
+    }
 }

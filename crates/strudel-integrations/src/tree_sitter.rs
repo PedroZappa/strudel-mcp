@@ -16,6 +16,8 @@ use crate::offsets::byte_to_location;
 
 use crate::config::Limits;
 
+const MAX_CONVERT_DEPTH: usize = 256;
+
 const GRAMMAR_VERSION: &str = "3.0.2";
 const PARSER_VERSION: &str = "0.25.10";
 
@@ -38,6 +40,7 @@ impl TreeSitterParser {
         source: &str,
         include_text: bool,
         budget: &mut usize,
+        depth: usize,
     ) -> Result<(StructuredNode, bool), IntegrationError> {
         let span = ByteSpan {
             start_byte: node.start_byte(),
@@ -53,7 +56,7 @@ impl TreeSitterParser {
             let mut cursor = node.walk();
             cursor.goto_first_child();
             loop {
-                if *budget == 0 {
+                if *budget == 0 || depth >= MAX_CONVERT_DEPTH {
                     truncated = true;
                     break;
                 }
@@ -61,7 +64,7 @@ impl TreeSitterParser {
                 let child = cursor.node();
                 let field = cursor.field_name().map(str::to_owned);
                 let (converted, child_truncated) =
-                    self.convert(child, source, include_text, budget)?;
+                    self.convert(child, source, include_text, budget, depth + 1)?;
                 truncated |= child_truncated;
                 let index = children.len();
                 if let Some(field) = field {
@@ -112,7 +115,7 @@ impl TreeSitterParser {
             }
             if node.kind() == "mini_pattern" {
                 *budget -= 1;
-                let (converted, _) = self.convert(node, source, true, budget)?;
+                let (converted, _) = self.convert(node, source, true, budget, 0)?;
                 found.push(converted);
             }
             for index in (0..node.child_count()).rev() {
@@ -186,7 +189,7 @@ impl SyntaxParser for TreeSitterParser {
             // The request limit is authoritative; the config limit is a ceiling.
             let mut budget = request.max_nodes.min(self.limits.max_nodes) as usize;
             let (root_node, truncated_root) =
-                self.convert(root, &request.source, request.include_text, &mut budget)?;
+                self.convert(root, &request.source, request.include_text, &mut budget, 0)?;
             let mini_notation = self.mini_patterns(root, &request.source, &mut budget)?;
 
             Ok(ParseOutcome {
@@ -407,5 +410,17 @@ mod tests {
         let outcome = block_on(parser.parse(&request(&source))).expect("parse succeeds");
         let json = serde_json::to_string(&outcome).expect("serialize outcome");
         assert!(json.len() < 2_000_000, "response was {} bytes", json.len());
+    }
+
+    #[test]
+    fn deeply_nested_source_is_truncated_without_stack_overflow() {
+        let parser = TreeSitterParser::new(Limits::default());
+        let mut source = String::from("let x = ");
+        source.push_str(&"(".repeat(20_000));
+        source.push('1');
+        source.push_str(&")".repeat(20_000));
+        assert!(source.len() <= 65_536);
+        let outcome = block_on(parser.parse(&request(&source))).expect("parse succeeds");
+        assert!(outcome.truncated, "deep nesting must set truncated");
     }
 }

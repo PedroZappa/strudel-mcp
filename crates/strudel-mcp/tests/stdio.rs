@@ -542,6 +542,28 @@ async fn stdio_server_exposes_guide_resources_and_manifest_version() {
             .is_empty()
     );
 
+    send(
+        &mut stdin,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "resources/read",
+            "params": {"uri": "strudel://atlas/entities/does.not.exist"}
+        }),
+    )
+    .await;
+    let missing = read_response(&mut stdout).await;
+    assert_eq!(
+        missing["error"]["code"], -32002,
+        "missing entity is resource_not_found"
+    );
+    assert!(
+        missing["error"]["message"]
+            .as_str()
+            .expect("error message")
+            .contains("resource_not_found")
+    );
+
     drop(stdin);
     let _ = child.kill().await;
 }
